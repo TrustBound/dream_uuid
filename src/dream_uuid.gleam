@@ -9,9 +9,12 @@
 //// more than 53 bits, for example the 60-bit timestamp of v1, goes in as a
 //// bit array, and the time of a UUID comes out as seconds and nanoseconds.
 
+import dream_uuid/internal/md5.{md5}
+import dream_uuid/internal/sha1.{sha1}
 import gleam/bit_array.{bit_size}
-import gleam/int.{to_base16}
+import gleam/int.{bitwise_and, to_base16}
 import gleam/order.{type Order, break_tie}
+import gleam/result.{map}
 import gleam/string.{
   drop_start, length, lowercase, pad_start, slice, to_graphemes,
 }
@@ -85,6 +88,18 @@ pub const nil = Uuid(0, 0, 0, 0)
 
 /// The max UUID: 128 one bits (RFC 9562 section 5.10).
 pub const max = Uuid(0xffffffff, 0xffffffff, 0xffffffff, 0xffffffff)
+
+/// The DNS namespace: 6ba7b810-9dad-11d1-80b4-00c04fd430c8.
+pub const namespace_dns = Uuid(0x6ba7b810, 0x9dad11d1, 0x80b400c0, 0x4fd430c8)
+
+/// The URL namespace: 6ba7b811-9dad-11d1-80b4-00c04fd430c8.
+pub const namespace_url = Uuid(0x6ba7b811, 0x9dad11d1, 0x80b400c0, 0x4fd430c8)
+
+/// The OID namespace: 6ba7b812-9dad-11d1-80b4-00c04fd430c8.
+pub const namespace_oid = Uuid(0x6ba7b812, 0x9dad11d1, 0x80b400c0, 0x4fd430c8)
+
+/// The X.500 namespace: 6ba7b814-9dad-11d1-80b4-00c04fd430c8.
+pub const namespace_x500 = Uuid(0x6ba7b814, 0x9dad11d1, 0x80b400c0, 0x4fd430c8)
 
 // Bytes ---------------------------------------------------------------------
 
@@ -271,4 +286,82 @@ pub fn compare(a: Uuid, b: Uuid) -> Order {
 /// True when the 128 bits are the same.
 pub fn equal(a: Uuid, b: Uuid) -> Bool {
   a == b
+}
+
+// Generators ----------------------------------------------------------------
+
+/// A v3 UUID: the MD5 hash of the namespace and the UTF-8 bytes of the
+/// name.
+pub fn v3(namespace: Uuid, name: String) -> Uuid {
+  name_based(namespace, <<name:utf8>>, 3, md5_words)
+}
+
+/// A v3 UUID of a name that is bytes. A name that is not whole bytes gives
+/// a `SizeError`.
+pub fn v3_bytes(namespace: Uuid, name: BitArray) -> Result(Uuid, SizeError) {
+  whole_bytes(name)
+  |> map(fn(name) { name_based(namespace, name, 3, md5_words) })
+}
+
+/// A v5 UUID: the SHA-1 hash of the namespace and the UTF-8 bytes of the
+/// name.
+pub fn v5(namespace: Uuid, name: String) -> Uuid {
+  name_based(namespace, <<name:utf8>>, 5, sha1_words)
+}
+
+/// A v5 UUID of a name that is bytes. A name that is not whole bytes gives
+/// a `SizeError`.
+pub fn v5_bytes(namespace: Uuid, name: BitArray) -> Result(Uuid, SizeError) {
+  whole_bytes(name)
+  |> map(fn(name) { name_based(namespace, name, 5, sha1_words) })
+}
+
+/// Set the version nibble and the variant bits of the RFC.
+fn set_version(uuid: Uuid, version: Int) -> Uuid {
+  let Uuid(a, b, c, d) = uuid
+  Uuid(
+    a,
+    bitwise_and(b, 0xffff0fff) + version * 0x1000,
+    bitwise_and(c, 0x3fffffff) + 0x80000000,
+    d,
+  )
+}
+
+fn name_based(
+  namespace: Uuid,
+  name: BitArray,
+  version: Int,
+  hash: fn(BitArray) -> #(Int, Int, Int, Int),
+) -> Uuid {
+  let #(a, b, c, d) = hash(<<to_bit_array(namespace):bits, name:bits>>)
+  set_version(Uuid(a, b, c, d), version)
+}
+
+fn whole_bytes(name: BitArray) -> Result(BitArray, SizeError) {
+  let bits = bit_size(name)
+  case bits % 8 {
+    0 -> Ok(name)
+    rest -> Error(SizeError(expected_bits: bits - rest + 8, bits: bits))
+  }
+}
+
+fn md5_words(data: BitArray) -> #(Int, Int, Int, Int) {
+  hash_md5(data)
+}
+
+fn sha1_words(data: BitArray) -> #(Int, Int, Int, Int) {
+  let #(a, b, c, d, _) = hash_sha1(data)
+  #(a, b, c, d)
+}
+
+// Externals -----------------------------------------------------------------
+
+@external(erlang, "dream_uuid_ffi", "md5")
+fn hash_md5(data: BitArray) -> #(Int, Int, Int, Int) {
+  md5(data)
+}
+
+@external(erlang, "dream_uuid_ffi", "sha1")
+fn hash_sha1(data: BitArray) -> #(Int, Int, Int, Int, Int) {
+  sha1(data)
 }

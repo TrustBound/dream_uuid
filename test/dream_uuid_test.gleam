@@ -1,0 +1,34 @@
+//// The test run. It measures the line coverage of `src` on the BEAM and
+//// fails below 100%.
+
+import dream_test/coverage.{
+  type CoverageConfig, json_path, minimum_percent, show_missing,
+}
+import dream_test/reporters/bdd
+import dream_test/reporters/progress
+import dream_test/runner.{
+  default_timeout_ms, exit_on_failure, progress_reporter, results_reporters, run,
+}
+import dream_uuid/name_test
+import dream_uuid/text_test
+
+pub fn main() -> Nil {
+  runner.new([
+    text_test.tests(),
+    name_test.tests(),
+  ])
+  |> progress_reporter(progress.new())
+  |> results_reporters([bdd.new()])
+  |> runner.coverage(coverage_config())
+  |> default_timeout_ms(120_000)
+  |> exit_on_failure()
+  |> run()
+  Nil
+}
+
+fn coverage_config() -> CoverageConfig {
+  coverage.new()
+  |> show_missing()
+  |> json_path("build/coverage/coverage.json")
+  |> minimum_percent(100.0)
+}
