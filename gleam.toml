@@ -1,0 +1,32 @@
+name = "dream_uuid"
+version = "1.0.0"
+description = "UUIDs for Gleam: all of RFC 9562, and each 128-bit value is valid"
+licences = ["MIT"]
+gleam = ">= 1.19.2"
+repository = { type = "github", user = "TrustBound", repo = "dream_uuid" }
+links = [
+    { title = "Documentation", href = "https://hexdocs.pm/dream_uuid" },
+    { title = "GitHub", href = "https://github.com/TrustBound/dream_uuid" },
+]
+
+[documentation]
+pages = [
+    { title = "Using dream_uuid", path = "guides/using-dream-uuid.html", source = "./docs/guides/using-dream-uuid.md" },
+]
+
+[dependencies]
+gleam_stdlib = ">= 1.0.0 and < 2.0.0"
+
+[dev-dependencies]
+dream_test = ">= 3.0.0 and < 4.0.0"
+dream_snippets = ">= 1.0.0 and < 2.0.0"
+gleam_erlang = ">= 1.0.0 and < 2.0.0"
+gleam_time = ">= 1.0.0 and < 2.0.0"
+youid = ">= 1.6.0 and < 2.0.0"
+
+[erlang]
+extra_applications = ["crypto"]
+
+[tools.dream_snippets]
+checked_from_version = "1.0.0"
+tested_files = ["test", ".github", "gleam.toml", "Makefile"]
