@@ -15,9 +15,11 @@ import dream_uuid/name_test
 import dream_uuid/order_test
 import dream_uuid/text_test
 import dream_uuid/time_test
+import dream_uuid/vectors_test
 
 pub fn main() -> Nil {
   runner.new([
+    vectors_test.tests(),
     bytes_test.tests(),
     text_test.tests(),
     name_test.tests(),
