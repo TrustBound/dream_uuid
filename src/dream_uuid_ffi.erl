@@ -15,8 +15,11 @@
     md5/1,
     sha1/1,
     unix_clock/0,
+    gregorian_clock/0,
     next_unix/2,
-    advance/4
+    next_gregorian/2,
+    advance/4,
+    v1_fields/0
 ]).
 
 -on_load(init/0).
@@ -63,10 +66,21 @@ unix_clock() ->
     Nanoseconds = os:system_time(nanosecond),
     {Nanoseconds div 1000000, (Nanoseconds rem 1000000) * 4096 div 1000000}.
 
+%% The wall clock as 100 ns steps from 1582-10-15: the high 28 bits and
+%% the low 32 bits.
+gregorian_clock() ->
+    Ticks = os:system_time(nanosecond) div 100 + ?GREGORIAN_OFFSET,
+    {Ticks bsr 32, Ticks band 16#FFFFFFFF}.
+
 %% The next v7 tick: the candidate, or one step after the last tick.
 next_unix(Milliseconds, Fraction) ->
     Tick = next(1, Milliseconds * 4096 + Fraction),
     {Tick bsr 12, Tick band 4095}.
+
+%% The next v1 or v6 tick: the candidate, or one step after the last tick.
+next_gregorian(High, Low) ->
+    Tick = next(2, (High bsl 32) bor Low),
+    {Tick bsr 32, Tick band 16#FFFFFFFF}.
 
 next(Slot, Candidate) ->
     {Clocks, _, _} = persistent_term:get(?STATE),
@@ -81,3 +95,9 @@ advance(Clocks, Slot, Candidate, Previous) ->
         ok -> Next;
         Current -> advance(Clocks, Slot, Candidate, Current)
     end.
+
+%% The clock sequence and the node of v1, made one time when the module
+%% loads.
+v1_fields() ->
+    {_, ClockSequence, Node} = persistent_term:get(?STATE),
+    {ClockSequence, Node}.

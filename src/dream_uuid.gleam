@@ -12,7 +12,8 @@
 import dream_uuid/internal/md5.{md5}
 import dream_uuid/internal/sha1.{sha1}
 import gleam/bit_array.{bit_size}
-import gleam/int.{bitwise_and, to_base16}
+import gleam/int.{bitwise_and, bitwise_or, to_base16}
+import gleam/option.{type Option, None, Some}
 import gleam/order.{type Order, break_tie}
 import gleam/result.{map}
 import gleam/string.{
@@ -109,8 +110,16 @@ pub type Field {
   RandB
 }
 
+const word = 0x100000000
+
 /// 2^48: the limit of a node and of the Unix milliseconds of v7.
 const two_48 = 0x1000000000000
+
+/// The count of 100 ns steps from 1582-10-15 to 1970-01-01, as its high 28
+/// bits and its low 32 bits.
+const gregorian_offset_high = 0x01b21dd2
+
+const gregorian_offset_low = 0x13814000
 
 /// The nil UUID: 128 zero bits (RFC 9562 section 5.9).
 pub const nil = Uuid(0, 0, 0, 0)
@@ -317,7 +326,136 @@ pub fn equal(a: Uuid, b: Uuid) -> Bool {
   a == b
 }
 
+// Time fields ---------------------------------------------------------------
+
+/// The time field of a UUID, in the unit of its version.
+type Time {
+  /// 100 ns steps from 1582-10-15, as the high 28 and the low 32 bits.
+  Gregorian(high: Int, low: Int)
+  /// Milliseconds from 1970-01-01.
+  Unix(milliseconds: Int)
+}
+
+fn time(uuid: Uuid) -> Option(Time) {
+  let Uuid(a, b, _, _) = uuid
+  case variant(uuid) {
+    Rfc ->
+      case version(uuid) {
+        V1 -> Some(Gregorian(b % 0x1000 * 0x10000 + b / 0x10000, a))
+        V6 ->
+          Some(Gregorian(
+            a / 16,
+            a % 16 * 0x10000000 + b / 0x10000 * 0x1000 + b % 0x1000,
+          ))
+        V7 -> Some(Unix(a * 0x10000 + b / 0x10000))
+        V2 | V3 | V4 | V5 | V8 | Unknown(_) -> None
+      }
+    Ncs | Microsoft | Future -> None
+  }
+}
+
+/// The time in a v1, v6 or v7 UUID of the RFC variant, in milliseconds
+/// from the Unix epoch, rounded down. A v1 or v6 time before 1970 gives a
+/// negative number. `None` for each other UUID.
+pub fn unix_milliseconds(uuid: Uuid) -> Option(Int) {
+  case time(uuid) {
+    Some(Gregorian(high, low)) -> Some(gregorian_milliseconds(high, low).0)
+    Some(Unix(milliseconds)) -> Some(milliseconds)
+    None -> None
+  }
+}
+
+/// The time in a v1, v6 or v7 UUID of the RFC variant, as whole seconds
+/// from the Unix epoch and the nanoseconds after them (0 to 999,999,999).
+/// v1 and v6 have steps of 100 ns, and v7 has steps of 1 ms. The pair is
+/// the input of `timestamp.from_unix_seconds_and_nanoseconds` of
+/// `gleam_time`. `None` for each other UUID.
+pub fn unix_seconds_and_nanoseconds(uuid: Uuid) -> Option(#(Int, Int)) {
+  case time(uuid) {
+    Some(Gregorian(high, low)) -> {
+      let #(milliseconds, steps) = gregorian_milliseconds(high, low)
+      let seconds = floor_divide(milliseconds, 1000)
+      Some(#(
+        seconds,
+        { { milliseconds - seconds * 1000 } * 10_000 + steps } * 100,
+      ))
+    }
+    Some(Unix(milliseconds)) ->
+      Some(#(milliseconds / 1000, milliseconds % 1000 * 1_000_000))
+    None -> None
+  }
+}
+
+/// Milliseconds from the Unix epoch, rounded down, and the 100 ns steps
+/// after them (0 to 9,999), for a Gregorian time. Each value in the
+/// arithmetic stays below 2^53.
+fn gregorian_milliseconds(high: Int, low: Int) -> #(Int, Int) {
+  let #(high, low) = case low < gregorian_offset_low {
+    True -> #(
+      high - gregorian_offset_high - 1,
+      low - gregorian_offset_low + word,
+    )
+    False -> #(high - gregorian_offset_high, low - gregorian_offset_low)
+  }
+  let quotient = floor_divide(high, 10_000)
+  let rest = { high - quotient * 10_000 } * word + low
+  #(quotient * word + rest / 10_000, rest % 10_000)
+}
+
+/// Division that rounds down, for a positive divisor.
+fn floor_divide(value: Int, divisor: Int) -> Int {
+  case value < 0 {
+    True -> { value + 1 } / divisor - 1
+    False -> value / divisor
+  }
+}
+
+/// The 14-bit clock sequence of a v1 or v6 UUID of the RFC variant.
+/// `None` for each other UUID.
+pub fn clock_sequence(uuid: Uuid) -> Option(Int) {
+  let Uuid(_, _, c, _) = uuid
+  case time(uuid) {
+    Some(Gregorian(..)) -> Some(c / 0x10000 % 0x4000)
+    Some(Unix(..)) | None -> None
+  }
+}
+
+/// The 48-bit node of a v1 or v6 UUID of the RFC variant. `None` for each
+/// other UUID.
+pub fn node(uuid: Uuid) -> Option(Int) {
+  let Uuid(_, _, c, d) = uuid
+  case time(uuid) {
+    Some(Gregorian(..)) -> Some(c % 0x10000 * word + d)
+    Some(Unix(..)) | None -> None
+  }
+}
+
 // Generators ----------------------------------------------------------------
+
+/// A new v1 UUID: the Gregorian time, a clock sequence and a node.
+///
+/// The clock sequence and the node are random. They are made one time when
+/// the module loads, and the node has the multicast bit set (RFC 9562
+/// section 6.10). The package never reads a MAC address. The time comes
+/// from the counter that `v6` also uses, so each `v1` and `v6` on one BEAM
+/// node, or in one JavaScript realm, has a later time than the one before.
+pub fn v1() -> Uuid {
+  let #(high, low) = gregorian_clock()
+  v1_at_clock(high, low)
+}
+
+/// A v1 UUID from its three fields. `timestamp` is the count of 100 ns
+/// steps from 1582-10-15, as 60 bits, for example
+/// `<<0x1EC9414:28, 0xC232AB00:32>>`. A value above 2^53 is not exact in a
+/// JavaScript number, so write it as parts of 32 bits or less.
+/// `clock_sequence` has 14 bits, and `node` has 48 bits.
+pub fn v1_from(
+  timestamp timestamp: BitArray,
+  clock_sequence clock_sequence: Int,
+  node node: Int,
+) -> Result(Uuid, FieldError) {
+  gregorian_fields(timestamp, clock_sequence, node, v1_layout)
+}
 
 /// A v3 UUID: the MD5 hash of the namespace and the UTF-8 bytes of the
 /// name.
@@ -355,6 +493,26 @@ pub fn v5(namespace: Uuid, name: String) -> Uuid {
 pub fn v5_bytes(namespace: Uuid, name: BitArray) -> Result(Uuid, SizeError) {
   whole_bytes(name)
   |> map(fn(name) { name_based(namespace, name, 5, sha1_words) })
+}
+
+/// A new v6 UUID: the fields of v1 in an order that sorts by time.
+///
+/// Each v6 UUID gets a new random clock sequence and a new random node
+/// with the multicast bit set (RFC 9562 section 5.6). The order comes from
+/// the time: each `v1` and `v6` on one BEAM node, or in one JavaScript
+/// realm, has a later time than the one before.
+pub fn v6() -> Uuid {
+  let #(high, low) = gregorian_clock()
+  v6_at_clock(high, low)
+}
+
+/// A v6 UUID from its three fields. The arguments are those of `v1_from`.
+pub fn v6_from(
+  timestamp timestamp: BitArray,
+  clock_sequence clock_sequence: Int,
+  node node: Int,
+) -> Result(Uuid, FieldError) {
+  gregorian_fields(timestamp, clock_sequence, node, v6_layout)
 }
 
 /// A new v7 UUID. Each call on one BEAM node, or in one JavaScript realm,
@@ -418,6 +576,66 @@ pub fn v7_at_clock(milliseconds: Int, fraction: Int) -> Uuid {
   let #(milliseconds, fraction) = next_unix(milliseconds, fraction)
   let #(_, _, c, d) = random_words()
   unix_layout(milliseconds % two_48, fraction, c % 0x40000000, d)
+}
+
+/// A v1 UUID for a clock value: 100 ns steps from 1582-10-15, as the high
+/// 28 and the low 32 bits.
+@internal
+pub fn v1_at_clock(high: Int, low: Int) -> Uuid {
+  let #(high, low) = next_gregorian(high, low)
+  let #(clock_sequence, node) = v1_fields()
+  v1_layout(high % 0x10000000, low, clock_sequence, node)
+}
+
+/// A v6 UUID for a clock value, with a new random clock sequence and node.
+@internal
+pub fn v6_at_clock(high: Int, low: Int) -> Uuid {
+  let #(high, low) = next_gregorian(high, low)
+  let #(_, _, c, d) = random_words()
+  // The multicast bit is the lowest bit of the first byte of the node.
+  let node = { c % 0x10000 } |> bitwise_or(0x100)
+  v6_layout(high % 0x10000000, low, c / 0x10000 % 0x4000, node * word + d)
+}
+
+fn gregorian_fields(
+  timestamp: BitArray,
+  clock_sequence: Int,
+  node: Int,
+  layout: fn(Int, Int, Int, Int) -> Uuid,
+) -> Result(Uuid, FieldError) {
+  case timestamp {
+    <<high:28, low:32>> ->
+      case in_range(clock_sequence, 0x4000), in_range(node, two_48) {
+        True, True -> Ok(layout(high, low, clock_sequence, node))
+        False, True | False, False ->
+          Error(FieldOutOfRange(ClockSequence, clock_sequence))
+        True, False -> Error(FieldOutOfRange(Node, node))
+      }
+    _ -> Error(FieldWrongSize(GregorianTimestamp, 60, bit_size(timestamp)))
+  }
+}
+
+fn v1_layout(high: Int, low: Int, clock_sequence: Int, node: Int) -> Uuid {
+  Uuid(
+    low,
+    high % 0x10000 * 0x10000 + 0x1000 + high / 0x10000,
+    gregorian_tail(clock_sequence, node),
+    node % word,
+  )
+}
+
+fn v6_layout(high: Int, low: Int, clock_sequence: Int, node: Int) -> Uuid {
+  Uuid(
+    high * 16 + low / 0x10000000,
+    low / 0x1000 % 0x10000 * 0x10000 + 0x6000 + low % 0x1000,
+    gregorian_tail(clock_sequence, node),
+    node % word,
+  )
+}
+
+/// The variant, the clock sequence and the high 16 bits of the node.
+fn gregorian_tail(clock_sequence: Int, node: Int) -> Int {
+  0x80000000 + clock_sequence * 0x10000 + node / word
 }
 
 fn unix_layout(milliseconds: Int, rand_a: Int, high: Int, low: Int) -> Uuid {
@@ -491,6 +709,18 @@ fn random_words() -> #(Int, Int, Int, Int)
 @external(javascript, "./dream_uuid_ffi.mjs", "unix_clock")
 fn unix_clock() -> #(Int, Int)
 
+@external(erlang, "dream_uuid_ffi", "gregorian_clock")
+@external(javascript, "./dream_uuid_ffi.mjs", "gregorian_clock")
+fn gregorian_clock() -> #(Int, Int)
+
 @external(erlang, "dream_uuid_ffi", "next_unix")
 @external(javascript, "./dream_uuid_ffi.mjs", "next_unix")
 fn next_unix(milliseconds: Int, fraction: Int) -> #(Int, Int)
+
+@external(erlang, "dream_uuid_ffi", "next_gregorian")
+@external(javascript, "./dream_uuid_ffi.mjs", "next_gregorian")
+fn next_gregorian(high: Int, low: Int) -> #(Int, Int)
+
+@external(erlang, "dream_uuid_ffi", "v1_fields")
+@external(javascript, "./dream_uuid_ffi.mjs", "v1_fields")
+fn v1_fields() -> #(Int, Int)

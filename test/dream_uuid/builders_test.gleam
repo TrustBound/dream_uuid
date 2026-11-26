@@ -1,0 +1,197 @@
+//// The random generator v4, and the builders with their exact errors.
+
+import dream_test/matchers.{be_equal, or_fail_with, should}
+import dream_test/suite.{type TestSuite}
+import dream_test/unit.{type UnitNode, describe, group, it}
+import dream_uuid.{
+  type FieldError, type Uuid, ClockSequence, FieldOutOfRange, FieldWrongSize,
+  GregorianTimestamp, Node, RandA, RandB, Rfc, SizeError, UnixMilliseconds, V4,
+  V7, unix_milliseconds, v1_from, v4, v4_from, v6_from, v7_at, v7_from, v8,
+  variant, version,
+}
+import dream_uuid/support.{make_many, unique_count}
+import gleam/list.{count}
+import gleam/option.{Some}
+import gleam/result
+import gleam/string.{inspect}
+
+const timestamp = <<0x1EC9414:28, 0xC232AB00:32>>
+
+pub fn tests() -> TestSuite {
+  describe("v4 and the builders", [
+    group("v4", v4_tests()),
+    group("sizes of v4_from and v8", size_tests()),
+    group("v7_at", v7_at_tests()),
+    group("field errors", field_tests()),
+  ])
+}
+
+fn v4_tests() -> List(UnitNode) {
+  [
+    it("10,000 v4 UUIDs are all different", fn() {
+      // Arrange
+      let uuids = make_many(v4, 10_000)
+
+      // Act
+      let different = unique_count(uuids)
+
+      // Assert
+      different
+      |> should
+      |> be_equal(10_000)
+      |> or_fail_with("Expected 10,000 different UUIDs")
+    }),
+    it("10,000 v4 UUIDs all have the version V4", fn() {
+      // Arrange
+      let uuids = make_many(v4, 10_000)
+
+      // Act
+      let found = count(uuids, fn(uuid) { version(uuid) == V4 })
+
+      // Assert
+      found |> should |> be_equal(10_000) |> or_fail_with("Expected 10,000")
+    }),
+    it("10,000 v4 UUIDs all have the variant Rfc", fn() {
+      // Arrange
+      let uuids = make_many(v4, 10_000)
+
+      // Act
+      let found = count(uuids, fn(uuid) { variant(uuid) == Rfc })
+
+      // Assert
+      found |> should |> be_equal(10_000) |> or_fail_with("Expected 10,000")
+    }),
+  ]
+}
+
+fn size_tests() -> List(UnitNode) {
+  [
+    #("v4_from", v4_from, <<0:120>>, SizeError(128, 120)),
+    #("v4_from", v4_from, <<0:136>>, SizeError(128, 136)),
+    #("v8", v8, <<0:120>>, SizeError(128, 120)),
+    #("v8", v8, <<0:127>>, SizeError(128, 127)),
+  ]
+  |> list.map(fn(example) {
+    let #(name, make, bits, expected) = example
+    it(name <> " gives " <> inspect(expected), fn() {
+      // Act
+      let result = make(bits)
+
+      // Assert
+      result
+      |> should
+      |> be_equal(Error(expected))
+      |> or_fail_with("Expected " <> inspect(expected))
+    })
+  })
+}
+
+fn v7_at_tests() -> List(UnitNode) {
+  [
+    it("v7_at keeps the time", fn() {
+      // Act
+      let found = v7_at(1_645_557_742_000) |> result.map(unix_milliseconds)
+
+      // Assert
+      found
+      |> should
+      |> be_equal(Ok(Some(1_645_557_742_000)))
+      |> or_fail_with("Expected Ok(Some(1645557742000))")
+    }),
+    it("v7_at gives the version V7", fn() {
+      // Act
+      let found = v7_at(0) |> result.map(version)
+
+      // Assert
+      found |> should |> be_equal(Ok(V7)) |> or_fail_with("Expected Ok(V7)")
+    }),
+    it("v7_at takes the last millisecond of 48 bits", fn() {
+      // Act
+      let found = v7_at(0xFFFFFFFFFFFF) |> result.map(unix_milliseconds)
+
+      // Assert
+      found
+      |> should
+      |> be_equal(Ok(Some(0xFFFFFFFFFFFF)))
+      |> or_fail_with("Expected Ok(Some(0xFFFFFFFFFFFF))")
+    }),
+    field_test(
+      "v7_at(-1)",
+      fn() { v7_at(-1) },
+      FieldOutOfRange(UnixMilliseconds, -1),
+    ),
+    field_test(
+      "v7_at(2^48)",
+      fn() { v7_at(0x1000000000000) },
+      FieldOutOfRange(UnixMilliseconds, 0x1000000000000),
+    ),
+  ]
+}
+
+fn field_tests() -> List(UnitNode) {
+  let rand_b = <<0x18C4DC0C:30, 0x0C07398F:32>>
+  [
+    field_test(
+      "v7_from with -1 ms",
+      fn() { v7_from(-1, 0, rand_b) },
+      FieldOutOfRange(UnixMilliseconds, -1),
+    ),
+    field_test(
+      "v7_from with -1 ms and rand_a out of range",
+      fn() { v7_from(-1, 0x1000, rand_b) },
+      FieldOutOfRange(UnixMilliseconds, -1),
+    ),
+    field_test(
+      "v7_from with rand_a 0x1000",
+      fn() { v7_from(0, 0x1000, rand_b) },
+      FieldOutOfRange(RandA, 0x1000),
+    ),
+    field_test(
+      "v7_from with 61 bits of rand_b",
+      fn() { v7_from(0, 0, <<0:61>>) },
+      FieldWrongSize(RandB, 62, 61),
+    ),
+    field_test(
+      "v1_from with 59 bits of time",
+      fn() { v1_from(<<0:59>>, 0, 0) },
+      FieldWrongSize(GregorianTimestamp, 60, 59),
+    ),
+    field_test(
+      "v6_from with 64 bits of time",
+      fn() { v6_from(<<0:64>>, 0, 0) },
+      FieldWrongSize(GregorianTimestamp, 60, 64),
+    ),
+    field_test(
+      "v1_from with the clock sequence 0x4000",
+      fn() { v1_from(timestamp, 0x4000, 0) },
+      FieldOutOfRange(ClockSequence, 0x4000),
+    ),
+    field_test(
+      "v6_from with the clock sequence -1 and the node -1",
+      fn() { v6_from(timestamp, -1, -1) },
+      FieldOutOfRange(ClockSequence, -1),
+    ),
+    field_test(
+      "v1_from with the node 2^48",
+      fn() { v1_from(timestamp, 0, 0x1000000000000) },
+      FieldOutOfRange(Node, 0x1000000000000),
+    ),
+  ]
+}
+
+fn field_test(
+  name: String,
+  make: fn() -> Result(Uuid, FieldError),
+  expected: FieldError,
+) -> UnitNode {
+  it(name <> " gives " <> inspect(expected), fn() {
+    // Act
+    let result = make()
+
+    // Assert
+    result
+    |> should
+    |> be_equal(Error(expected))
+    |> or_fail_with("Expected " <> inspect(expected))
+  })
+}
