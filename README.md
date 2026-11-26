@@ -92,7 +92,7 @@ pub fn explain(error: ParseError) -> String {
 
 ## Erlang and JavaScript
 
-The tests use dream_test and run on the BEAM. Line coverage is measured on the BEAM only. CI compiles the package for JavaScript.
+dream_uuid runs on Erlang and on JavaScript. The tests use dream_test, which runs on the Erlang target only for now, so the tests run on the BEAM only. Line coverage is measured on the BEAM only. CI compiles the package for JavaScript. When dream_test supports JavaScript, the same tests also run on JavaScript.
 
 ## Requirements
 
