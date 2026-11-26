@@ -9,9 +9,15 @@
 -module(dream_uuid_ffi).
 
 -export([
+    random_words/0,
     md5/1,
     sha1/1
 ]).
+
+%% 128 random bits as four 32-bit words.
+random_words() ->
+    <<A:32, B:32, C:32, D:32>> = crypto:strong_rand_bytes(16),
+    {A, B, C, D}.
 
 %% The MD5 digest as four 32-bit words. `erlang:md5/1` also works when
 %% OpenSSL is in FIPS mode.

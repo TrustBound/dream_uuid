@@ -9,11 +9,13 @@ import dream_test/reporters/progress
 import dream_test/runner.{
   default_timeout_ms, exit_on_failure, progress_reporter, results_reporters, run,
 }
+import dream_uuid/bytes_test
 import dream_uuid/name_test
 import dream_uuid/text_test
 
 pub fn main() -> Nil {
   runner.new([
+    bytes_test.tests(),
     text_test.tests(),
     name_test.tests(),
   ])

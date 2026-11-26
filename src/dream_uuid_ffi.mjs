@@ -6,4 +6,13 @@
 // the counters need no lock. Each worker has its own realm and its own
 // counters.
 
+function words(count) {
+  const values = new Uint32Array(count);
+  globalThis.crypto.getRandomValues(values);
+  return values;
+}
 
+export function random_words() {
+  const values = words(4);
+  return [values[0], values[1], values[2], values[3]];
+}

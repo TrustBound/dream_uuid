@@ -303,6 +303,18 @@ pub fn v3_bytes(namespace: Uuid, name: BitArray) -> Result(Uuid, SizeError) {
   |> map(fn(name) { name_based(namespace, name, 3, md5_words) })
 }
 
+/// A new v4 UUID: 122 random bits from a cryptographically strong source.
+pub fn v4() -> Uuid {
+  let #(a, b, c, d) = random_words()
+  set_version(Uuid(a, b, c, d), 4)
+}
+
+/// A v4 UUID from 16 bytes of the caller. The version and variant bits are
+/// set, and the other 122 bits stay.
+pub fn v4_from(bytes: BitArray) -> Result(Uuid, SizeError) {
+  from_bit_array(bytes) |> map(set_version(_, 4))
+}
+
 /// A v5 UUID: the SHA-1 hash of the namespace and the UTF-8 bytes of the
 /// name.
 pub fn v5(namespace: Uuid, name: String) -> Uuid {
@@ -314,6 +326,12 @@ pub fn v5(namespace: Uuid, name: String) -> Uuid {
 pub fn v5_bytes(namespace: Uuid, name: BitArray) -> Result(Uuid, SizeError) {
   whole_bytes(name)
   |> map(fn(name) { name_based(namespace, name, 5, sha1_words) })
+}
+
+/// A v8 UUID from 16 bytes of the caller. The version and variant bits are
+/// set, and the other 122 bits (custom_a, custom_b and custom_c) stay.
+pub fn v8(bytes: BitArray) -> Result(Uuid, SizeError) {
+  from_bit_array(bytes) |> map(set_version(_, 8))
 }
 
 /// Set the version nibble and the variant bits of the RFC.
@@ -365,3 +383,7 @@ fn hash_md5(data: BitArray) -> #(Int, Int, Int, Int) {
 fn hash_sha1(data: BitArray) -> #(Int, Int, Int, Int, Int) {
   sha1(data)
 }
+
+@external(erlang, "dream_uuid_ffi", "random_words")
+@external(javascript, "./dream_uuid_ffi.mjs", "random_words")
+fn random_words() -> #(Int, Int, Int, Int)
