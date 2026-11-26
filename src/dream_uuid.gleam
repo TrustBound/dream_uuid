@@ -83,6 +83,35 @@ pub type SizeError {
   SizeError(expected_bits: Int, bits: Int)
 }
 
+/// A field of a builder is not correct.
+pub type FieldError {
+  /// An integer field is out of its range. `value` is the value that the
+  /// caller gave.
+  FieldOutOfRange(field: Field, value: Int)
+  /// A bit array field does not have its size. `bits` is the size that the
+  /// caller gave.
+  FieldWrongSize(field: Field, expected_bits: Int, bits: Int)
+}
+
+/// The fields that a builder can refuse.
+pub type Field {
+  /// The 60-bit count of 100 ns steps from 1582-10-15, of v1 and v6.
+  GregorianTimestamp
+  /// The 48-bit Unix time in milliseconds of v7.
+  UnixMilliseconds
+  /// The 14-bit clock sequence of v1 and v6.
+  ClockSequence
+  /// The 48-bit node of v1 and v6.
+  Node
+  /// The 12 bits after the version of v7.
+  RandA
+  /// The 62 bits after the variant of v7.
+  RandB
+}
+
+/// 2^48: the limit of a node and of the Unix milliseconds of v7.
+const two_48 = 0x1000000000000
+
 /// The nil UUID: 128 zero bits (RFC 9562 section 5.9).
 pub const nil = Uuid(0, 0, 0, 0)
 
@@ -328,10 +357,76 @@ pub fn v5_bytes(namespace: Uuid, name: BitArray) -> Result(Uuid, SizeError) {
   |> map(fn(name) { name_based(namespace, name, 5, sha1_words) })
 }
 
+/// A new v7 UUID. Each call on one BEAM node, or in one JavaScript realm,
+/// returns a UUID that sorts after each UUID that an earlier call returned
+/// there.
+///
+/// The layout is method 3 of RFC 9562 section 6.2: 48 bits of Unix
+/// milliseconds, a 12-bit fraction of the millisecond, and 62 random bits.
+/// A counter keeps the 60 time bits ahead of the last UUID. Above 4,096
+/// UUIDs in one millisecond, or after the clock goes back, the time bits go
+/// ahead of the clock by one step (1/4096 ms) for each UUID.
+pub fn v7() -> Uuid {
+  let #(milliseconds, fraction) = unix_clock()
+  v7_at_clock(milliseconds, fraction)
+}
+
+/// A v7 UUID for a given time, with 74 random bits. Use it to make IDs for
+/// old records. It gives no order between two calls with the same time.
+/// The time must be from 0 to 2^48 - 1.
+pub fn v7_at(unix_milliseconds: Int) -> Result(Uuid, FieldError) {
+  case in_range(unix_milliseconds, two_48) {
+    True -> {
+      let #(_, b, c, d) = random_words()
+      Ok(unix_layout(unix_milliseconds, b % 0x1000, c % 0x40000000, d))
+    }
+    False -> Error(FieldOutOfRange(UnixMilliseconds, unix_milliseconds))
+  }
+}
+
+/// A v7 UUID from its three fields. `unix_milliseconds` has 48 bits and
+/// `rand_a` has 12 bits. `rand_b` is 62 bits, for example
+/// `<<0x18C4DC0C:30, 0x0C07398F:32>>`.
+pub fn v7_from(
+  unix_milliseconds unix_milliseconds: Int,
+  rand_a rand_a: Int,
+  rand_b rand_b: BitArray,
+) -> Result(Uuid, FieldError) {
+  case rand_b {
+    <<high:30, low:32>> ->
+      case in_range(unix_milliseconds, two_48), in_range(rand_a, 0x1000) {
+        True, True -> Ok(unix_layout(unix_milliseconds, rand_a, high, low))
+        False, True | False, False ->
+          Error(FieldOutOfRange(UnixMilliseconds, unix_milliseconds))
+        True, False -> Error(FieldOutOfRange(RandA, rand_a))
+      }
+    _ -> Error(FieldWrongSize(RandB, 62, bit_size(rand_b)))
+  }
+}
+
 /// A v8 UUID from 16 bytes of the caller. The version and variant bits are
 /// set, and the other 122 bits (custom_a, custom_b and custom_c) stay.
 pub fn v8(bytes: BitArray) -> Result(Uuid, SizeError) {
   from_bit_array(bytes) |> map(set_version(_, 8))
+}
+
+/// A v7 UUID for a clock value: milliseconds and a 12-bit fraction. The
+/// counter makes sure that the UUID sorts after the last one. `v7` gives
+/// it the wall clock. The tests give it a clock that goes back.
+@internal
+pub fn v7_at_clock(milliseconds: Int, fraction: Int) -> Uuid {
+  let #(milliseconds, fraction) = next_unix(milliseconds, fraction)
+  let #(_, _, c, d) = random_words()
+  unix_layout(milliseconds % two_48, fraction, c % 0x40000000, d)
+}
+
+fn unix_layout(milliseconds: Int, rand_a: Int, high: Int, low: Int) -> Uuid {
+  Uuid(
+    milliseconds / 0x10000,
+    milliseconds % 0x10000 * 0x10000 + 0x7000 + rand_a,
+    0x80000000 + high,
+    low,
+  )
 }
 
 /// Set the version nibble and the variant bits of the RFC.
@@ -363,6 +458,10 @@ fn whole_bytes(name: BitArray) -> Result(BitArray, SizeError) {
   }
 }
 
+fn in_range(value: Int, limit: Int) -> Bool {
+  value >= 0 && value < limit
+}
+
 fn md5_words(data: BitArray) -> #(Int, Int, Int, Int) {
   hash_md5(data)
 }
@@ -387,3 +486,11 @@ fn hash_sha1(data: BitArray) -> #(Int, Int, Int, Int, Int) {
 @external(erlang, "dream_uuid_ffi", "random_words")
 @external(javascript, "./dream_uuid_ffi.mjs", "random_words")
 fn random_words() -> #(Int, Int, Int, Int)
+
+@external(erlang, "dream_uuid_ffi", "unix_clock")
+@external(javascript, "./dream_uuid_ffi.mjs", "unix_clock")
+fn unix_clock() -> #(Int, Int)
+
+@external(erlang, "dream_uuid_ffi", "next_unix")
+@external(javascript, "./dream_uuid_ffi.mjs", "next_unix")
+fn next_unix(milliseconds: Int, fraction: Int) -> #(Int, Int)

@@ -9,10 +9,38 @@
 -module(dream_uuid_ffi).
 
 -export([
+    init/0,
+    init/1,
     random_words/0,
     md5/1,
-    sha1/1
+    sha1/1,
+    unix_clock/0,
+    next_unix/2,
+    advance/4
 ]).
+
+-on_load(init/0).
+
+-define(STATE, dream_uuid_state).
+%% The count of 100 ns steps from 1582-10-15 to 1970-01-01.
+-define(GREGORIAN_OFFSET, 16#01B21DD213814000).
+
+%% The code server runs this one time, before any other function of the
+%% module can run. A second load finds the state and keeps it.
+init() ->
+    init(?STATE).
+
+%% Make the state under `Key` if it does not exist.
+init(Key) ->
+    case persistent_term:get(Key, undefined) of
+        undefined ->
+            <<ClockSequence:14, _:2, Node:48>> = crypto:strong_rand_bytes(8),
+            Clocks = atomics:new(2, [{signed, false}]),
+            %% A random node has the multicast bit set (RFC 9562 section 6.10).
+            persistent_term:put(Key, {Clocks, ClockSequence, Node bor 16#010000000000});
+        _ ->
+            ok
+    end.
 
 %% 128 random bits as four 32-bit words.
 random_words() ->
@@ -29,3 +57,27 @@ md5(Data) ->
 sha1(Data) ->
     <<A:32, B:32, C:32, D:32, E:32>> = crypto:hash(sha, Data),
     {A, B, C, D, E}.
+
+%% The wall clock as milliseconds and a 12-bit fraction of a millisecond.
+unix_clock() ->
+    Nanoseconds = os:system_time(nanosecond),
+    {Nanoseconds div 1000000, (Nanoseconds rem 1000000) * 4096 div 1000000}.
+
+%% The next v7 tick: the candidate, or one step after the last tick.
+next_unix(Milliseconds, Fraction) ->
+    Tick = next(1, Milliseconds * 4096 + Fraction),
+    {Tick bsr 12, Tick band 4095}.
+
+next(Slot, Candidate) ->
+    {Clocks, _, _} = persistent_term:get(?STATE),
+    advance(Clocks, Slot, Candidate, atomics:get(Clocks, Slot)).
+
+%% Store the larger of `Candidate` and `Previous + 1`, if the slot still
+%% holds `Previous`. Otherwise another process changed the slot first:
+%% try again from the value that it stored.
+advance(Clocks, Slot, Candidate, Previous) ->
+    Next = max(Candidate, Previous + 1),
+    case atomics:compare_exchange(Clocks, Slot, Previous, Next) of
+        ok -> Next;
+        Current -> advance(Clocks, Slot, Candidate, Current)
+    end.
