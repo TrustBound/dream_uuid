@@ -10,8 +10,11 @@
 //// bit array, and the time of a UUID comes out as seconds and nanoseconds.
 
 import gleam/bit_array.{bit_size}
-import gleam/int
+import gleam/int.{to_base16}
 import gleam/order.{type Order, break_tie}
+import gleam/string.{
+  drop_start, length, lowercase, pad_start, slice, to_graphemes,
+}
 
 /// A UUID: 128 bits. Each 128-bit value is a valid `Uuid`.
 ///
@@ -57,6 +60,19 @@ pub type Variant {
   Future
 }
 
+/// Why text is not a UUID.
+pub type ParseError {
+  /// The text does not have the necessary count of characters: 36 for
+  /// `from_string`, 45 for `from_urn`. `length` is the count that the text
+  /// has.
+  WrongLength(length: Int)
+  /// The character at `position` (from 0, in the text that the caller
+  /// gave) is not permitted there.
+  InvalidCharacter(position: Int, character: String)
+  /// `from_urn` got text that does not start with `urn:uuid:`, in any case.
+  MissingUrnPrefix
+}
+
 /// A bit array has the wrong size. `bits` is the size that the caller gave.
 /// For a name that is not whole bytes, `expected_bits` is the next count
 /// of whole bytes, in bits.
@@ -85,6 +101,121 @@ pub fn from_bit_array(bytes: BitArray) -> Result(Uuid, SizeError) {
 pub fn to_bit_array(uuid: Uuid) -> BitArray {
   let Uuid(a, b, c, d) = uuid
   <<a:32, b:32, c:32, d:32>>
+}
+
+// Text ----------------------------------------------------------------------
+
+/// Read the canonical text form: 8-4-4-4-12 hexadecimal digits, in
+/// uppercase, lowercase or mixed case. Each other form is refused, also
+/// braces, the URN form and 32 digits with no hyphens.
+pub fn from_string(text: String) -> Result(Uuid, ParseError) {
+  case length(text) {
+    36 -> parse(to_graphemes(text), 0, 0, nil)
+    count -> Error(WrongLength(count))
+  }
+}
+
+/// The canonical text form, in lowercase:
+/// `f81d4fae-7dec-11d0-a765-00a0c91e6bf6`.
+pub fn to_string(uuid: Uuid) -> String {
+  let Uuid(a, b, c, d) = uuid
+  hex(a, 8)
+  <> "-"
+  <> hex(b / 0x10000, 4)
+  <> "-"
+  <> hex(b % 0x10000, 4)
+  <> "-"
+  <> hex(c / 0x10000, 4)
+  <> "-"
+  <> hex(c % 0x10000, 4)
+  <> hex(d, 8)
+}
+
+/// Read the URN form of RFC 9562 section 4: `urn:uuid:`, then the
+/// canonical form. The prefix is not case-sensitive (RFC 8141). A position
+/// in an error counts from the start of the URN.
+pub fn from_urn(text: String) -> Result(Uuid, ParseError) {
+  case lowercase(slice(text, 0, 9)) {
+    "urn:uuid:" ->
+      case length(text) {
+        45 -> parse(to_graphemes(drop_start(text, 9)), 0, 9, nil)
+        count -> Error(WrongLength(count))
+      }
+    _ -> Error(MissingUrnPrefix)
+  }
+}
+
+/// The URN form, in lowercase:
+/// `urn:uuid:f81d4fae-7dec-11d0-a765-00a0c91e6bf6`.
+pub fn to_urn(uuid: Uuid) -> String {
+  "urn:uuid:" <> to_string(uuid)
+}
+
+fn hex(value: Int, digits: Int) -> String {
+  value |> to_base16 |> lowercase |> pad_start(digits, "0")
+}
+
+fn parse(
+  characters: List(String),
+  position: Int,
+  offset: Int,
+  uuid: Uuid,
+) -> Result(Uuid, ParseError) {
+  case characters {
+    [] -> Ok(uuid)
+    [character, ..rest] ->
+      case position == 8 || position == 13 || position == 18 || position == 23 {
+        True ->
+          case character {
+            "-" -> parse(rest, position + 1, offset, uuid)
+            _ -> Error(InvalidCharacter(position + offset, character))
+          }
+        False ->
+          case hex_digit(character) {
+            Ok(digit) ->
+              parse(
+                rest,
+                position + 1,
+                offset,
+                add_digit(uuid, position, digit),
+              )
+            Error(Nil) -> Error(InvalidCharacter(position + offset, character))
+          }
+      }
+  }
+}
+
+/// Add a digit to the word that holds the text position.
+fn add_digit(uuid: Uuid, position: Int, digit: Int) -> Uuid {
+  let Uuid(a, b, c, d) = uuid
+  case position {
+    _ if position < 8 -> Uuid(a * 16 + digit, b, c, d)
+    _ if position < 18 -> Uuid(a, b * 16 + digit, c, d)
+    _ if position < 28 -> Uuid(a, b, c * 16 + digit, d)
+    _ -> Uuid(a, b, c, d * 16 + digit)
+  }
+}
+
+fn hex_digit(character: String) -> Result(Int, Nil) {
+  case character {
+    "0" -> Ok(0)
+    "1" -> Ok(1)
+    "2" -> Ok(2)
+    "3" -> Ok(3)
+    "4" -> Ok(4)
+    "5" -> Ok(5)
+    "6" -> Ok(6)
+    "7" -> Ok(7)
+    "8" -> Ok(8)
+    "9" -> Ok(9)
+    "a" | "A" -> Ok(10)
+    "b" | "B" -> Ok(11)
+    "c" | "C" -> Ok(12)
+    "d" | "D" -> Ok(13)
+    "e" | "E" -> Ok(14)
+    "f" | "F" -> Ok(15)
+    _ -> Error(Nil)
+  }
 }
 
 // Questions -----------------------------------------------------------------
