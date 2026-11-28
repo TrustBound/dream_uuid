@@ -93,26 +93,39 @@ fn quick_start_tests() -> List(UnitNode) {
 
 fn parse_error_tests() -> List(UnitNode) {
   [
-    #(WrongLength(10), "a UUID has 36 characters, and this text has 10"),
-    #(
-      InvalidCharacter(35, "Z"),
-      "the character Z at position 35 is not permitted",
-    ),
-    #(MissingUrnPrefix, "a URN starts with urn:uuid:"),
-  ]
-  |> list.map(fn(example) {
-    let #(error, expected) = example
-    it("explains " <> expected, fn() {
+    it("explains a UUID has 36 characters, and this text has 10", fn() {
       // Act
-      let text = explain(error)
+      let text = explain(WrongLength(10))
 
       // Assert
       text
       |> should
-      |> be_equal(expected)
-      |> or_fail_with("Expected " <> expected)
-    })
-  })
+      |> be_equal("a UUID has 36 characters, and this text has 10")
+      |> or_fail_with("Expected a UUID has 36 characters, and this text has 10")
+    }),
+    it("explains the character Z at position 35 is not permitted", fn() {
+      // Act
+      let text = explain(InvalidCharacter(35, "Z"))
+
+      // Assert
+      text
+      |> should
+      |> be_equal("the character Z at position 35 is not permitted")
+      |> or_fail_with(
+        "Expected the character Z at position 35 is not permitted",
+      )
+    }),
+    it("explains a URN starts with urn:uuid:", fn() {
+      // Act
+      let text = explain(MissingUrnPrefix)
+
+      // Assert
+      text
+      |> should
+      |> be_equal("a URN starts with urn:uuid:")
+      |> or_fail_with("Expected a URN starts with urn:uuid:")
+    }),
+  ]
 }
 
 fn created_at_tests() -> List(UnitNode) {

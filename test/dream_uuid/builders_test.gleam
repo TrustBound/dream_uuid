@@ -4,16 +4,14 @@ import dream_test/matchers.{be_equal, or_fail_with, should}
 import dream_test/suite.{type TestSuite}
 import dream_test/unit.{type UnitNode, describe, group, it}
 import dream_uuid.{
-  type FieldError, type Uuid, ClockSequence, FieldOutOfRange, FieldWrongSize,
-  GregorianTimestamp, Node, RandA, RandB, Rfc, SizeError, UnixMilliseconds, V4,
-  V7, unix_milliseconds, v1_from, v4, v4_from, v6_from, v7_at, v7_from, v8,
-  variant, version,
+  ClockSequence, FieldOutOfRange, FieldWrongSize, GregorianTimestamp, Node,
+  RandA, RandB, Rfc, SizeError, UnixMilliseconds, V4, V7, unix_milliseconds,
+  v1_from, v4, v4_from, v6_from, v7_at, v7_from, v8, variant, version,
 }
 import dream_uuid/support.{make_many, unique_count}
 import gleam/list.{count}
 import gleam/option.{Some}
 import gleam/result
-import gleam/string.{inspect}
 
 const timestamp = <<0x1EC9414:28, 0xC232AB00:32>>
 
@@ -66,24 +64,47 @@ fn v4_tests() -> List(UnitNode) {
 
 fn size_tests() -> List(UnitNode) {
   [
-    #("v4_from", v4_from, <<0:120>>, SizeError(128, 120)),
-    #("v4_from", v4_from, <<0:136>>, SizeError(128, 136)),
-    #("v8", v8, <<0:120>>, SizeError(128, 120)),
-    #("v8", v8, <<0:127>>, SizeError(128, 127)),
-  ]
-  |> list.map(fn(example) {
-    let #(name, make, bits, expected) = example
-    it(name <> " gives " <> inspect(expected), fn() {
+    it("v4_from gives SizeError(128, 120)", fn() {
       // Act
-      let result = make(bits)
+      let result = v4_from(<<0:120>>)
 
       // Assert
       result
       |> should
-      |> be_equal(Error(expected))
-      |> or_fail_with("Expected " <> inspect(expected))
-    })
-  })
+      |> be_equal(Error(SizeError(128, 120)))
+      |> or_fail_with("Expected SizeError(128, 120)")
+    }),
+    it("v4_from gives SizeError(128, 136)", fn() {
+      // Act
+      let result = v4_from(<<0:136>>)
+
+      // Assert
+      result
+      |> should
+      |> be_equal(Error(SizeError(128, 136)))
+      |> or_fail_with("Expected SizeError(128, 136)")
+    }),
+    it("v8 gives SizeError(128, 120)", fn() {
+      // Act
+      let result = v8(<<0:120>>)
+
+      // Assert
+      result
+      |> should
+      |> be_equal(Error(SizeError(128, 120)))
+      |> or_fail_with("Expected SizeError(128, 120)")
+    }),
+    it("v8 gives SizeError(128, 127)", fn() {
+      // Act
+      let result = v8(<<0:127>>)
+
+      // Assert
+      result
+      |> should
+      |> be_equal(Error(SizeError(128, 127)))
+      |> or_fail_with("Expected SizeError(128, 127)")
+    }),
+  ]
 }
 
 fn v7_at_tests() -> List(UnitNode) {
@@ -115,83 +136,146 @@ fn v7_at_tests() -> List(UnitNode) {
       |> be_equal(Ok(Some(0xFFFFFFFFFFFF)))
       |> or_fail_with("Expected Ok(Some(0xFFFFFFFFFFFF))")
     }),
-    field_test(
-      "v7_at(-1)",
-      fn() { v7_at(-1) },
-      FieldOutOfRange(UnixMilliseconds, -1),
-    ),
-    field_test(
-      "v7_at(2^48)",
-      fn() { v7_at(0x1000000000000) },
-      FieldOutOfRange(UnixMilliseconds, 0x1000000000000),
+    it("v7_at(-1) gives FieldOutOfRange(UnixMilliseconds, -1)", fn() {
+      // Act
+      let result = v7_at(-1)
+
+      // Assert
+      result
+      |> should
+      |> be_equal(Error(FieldOutOfRange(UnixMilliseconds, -1)))
+      |> or_fail_with("Expected FieldOutOfRange(UnixMilliseconds, -1)")
+    }),
+    it(
+      "v7_at(2^48) gives FieldOutOfRange(UnixMilliseconds, 0x1000000000000)",
+      fn() {
+        // Act
+        let result = v7_at(0x1000000000000)
+
+        // Assert
+        result
+        |> should
+        |> be_equal(Error(FieldOutOfRange(UnixMilliseconds, 0x1000000000000)))
+        |> or_fail_with(
+          "Expected FieldOutOfRange(UnixMilliseconds, 0x1000000000000)",
+        )
+      },
     ),
   ]
 }
 
 fn field_tests() -> List(UnitNode) {
-  let rand_b = <<0x18C4DC0C:30, 0x0C07398F:32>>
   [
-    field_test(
-      "v7_from with -1 ms",
-      fn() { v7_from(-1, 0, rand_b) },
-      FieldOutOfRange(UnixMilliseconds, -1),
+    it("v7_from with -1 ms gives FieldOutOfRange(UnixMilliseconds, -1)", fn() {
+      // Act
+      let result = v7_from(-1, 0, <<0x18C4DC0C:30, 0x0C07398F:32>>)
+
+      // Assert
+      result
+      |> should
+      |> be_equal(Error(FieldOutOfRange(UnixMilliseconds, -1)))
+      |> or_fail_with("Expected FieldOutOfRange(UnixMilliseconds, -1)")
+    }),
+    it(
+      "v7_from with -1 ms and rand_a out of range gives FieldOutOfRange(UnixMilliseconds, -1)",
+      fn() {
+        // Act
+        let result = v7_from(-1, 0x1000, <<0x18C4DC0C:30, 0x0C07398F:32>>)
+
+        // Assert
+        result
+        |> should
+        |> be_equal(Error(FieldOutOfRange(UnixMilliseconds, -1)))
+        |> or_fail_with("Expected FieldOutOfRange(UnixMilliseconds, -1)")
+      },
     ),
-    field_test(
-      "v7_from with -1 ms and rand_a out of range",
-      fn() { v7_from(-1, 0x1000, rand_b) },
-      FieldOutOfRange(UnixMilliseconds, -1),
+    it("v7_from with rand_a 0x1000 gives FieldOutOfRange(RandA, 0x1000)", fn() {
+      // Act
+      let result = v7_from(0, 0x1000, <<0x18C4DC0C:30, 0x0C07398F:32>>)
+
+      // Assert
+      result
+      |> should
+      |> be_equal(Error(FieldOutOfRange(RandA, 0x1000)))
+      |> or_fail_with("Expected FieldOutOfRange(RandA, 0x1000)")
+    }),
+    it(
+      "v7_from with 61 bits of rand_b gives FieldWrongSize(RandB, 62, 61)",
+      fn() {
+        // Act
+        let result = v7_from(0, 0, <<0:61>>)
+
+        // Assert
+        result
+        |> should
+        |> be_equal(Error(FieldWrongSize(RandB, 62, 61)))
+        |> or_fail_with("Expected FieldWrongSize(RandB, 62, 61)")
+      },
     ),
-    field_test(
-      "v7_from with rand_a 0x1000",
-      fn() { v7_from(0, 0x1000, rand_b) },
-      FieldOutOfRange(RandA, 0x1000),
+    it(
+      "v1_from with 59 bits of time gives FieldWrongSize(GregorianTimestamp, 60, 59)",
+      fn() {
+        // Act
+        let result = v1_from(<<0:59>>, 0, 0)
+
+        // Assert
+        result
+        |> should
+        |> be_equal(Error(FieldWrongSize(GregorianTimestamp, 60, 59)))
+        |> or_fail_with("Expected FieldWrongSize(GregorianTimestamp, 60, 59)")
+      },
     ),
-    field_test(
-      "v7_from with 61 bits of rand_b",
-      fn() { v7_from(0, 0, <<0:61>>) },
-      FieldWrongSize(RandB, 62, 61),
+    it(
+      "v6_from with 64 bits of time gives FieldWrongSize(GregorianTimestamp, 60, 64)",
+      fn() {
+        // Act
+        let result = v6_from(<<0:64>>, 0, 0)
+
+        // Assert
+        result
+        |> should
+        |> be_equal(Error(FieldWrongSize(GregorianTimestamp, 60, 64)))
+        |> or_fail_with("Expected FieldWrongSize(GregorianTimestamp, 60, 64)")
+      },
     ),
-    field_test(
-      "v1_from with 59 bits of time",
-      fn() { v1_from(<<0:59>>, 0, 0) },
-      FieldWrongSize(GregorianTimestamp, 60, 59),
+    it(
+      "v1_from with the clock sequence 0x4000 gives FieldOutOfRange(ClockSequence, 0x4000)",
+      fn() {
+        // Act
+        let result = v1_from(timestamp, 0x4000, 0)
+
+        // Assert
+        result
+        |> should
+        |> be_equal(Error(FieldOutOfRange(ClockSequence, 0x4000)))
+        |> or_fail_with("Expected FieldOutOfRange(ClockSequence, 0x4000)")
+      },
     ),
-    field_test(
-      "v6_from with 64 bits of time",
-      fn() { v6_from(<<0:64>>, 0, 0) },
-      FieldWrongSize(GregorianTimestamp, 60, 64),
+    it(
+      "v6_from with the clock sequence -1 and the node -1 gives FieldOutOfRange(ClockSequence, -1)",
+      fn() {
+        // Act
+        let result = v6_from(timestamp, -1, -1)
+
+        // Assert
+        result
+        |> should
+        |> be_equal(Error(FieldOutOfRange(ClockSequence, -1)))
+        |> or_fail_with("Expected FieldOutOfRange(ClockSequence, -1)")
+      },
     ),
-    field_test(
-      "v1_from with the clock sequence 0x4000",
-      fn() { v1_from(timestamp, 0x4000, 0) },
-      FieldOutOfRange(ClockSequence, 0x4000),
-    ),
-    field_test(
-      "v6_from with the clock sequence -1 and the node -1",
-      fn() { v6_from(timestamp, -1, -1) },
-      FieldOutOfRange(ClockSequence, -1),
-    ),
-    field_test(
-      "v1_from with the node 2^48",
-      fn() { v1_from(timestamp, 0, 0x1000000000000) },
-      FieldOutOfRange(Node, 0x1000000000000),
+    it(
+      "v1_from with the node 2^48 gives FieldOutOfRange(Node, 0x1000000000000)",
+      fn() {
+        // Act
+        let result = v1_from(timestamp, 0, 0x1000000000000)
+
+        // Assert
+        result
+        |> should
+        |> be_equal(Error(FieldOutOfRange(Node, 0x1000000000000)))
+        |> or_fail_with("Expected FieldOutOfRange(Node, 0x1000000000000)")
+      },
     ),
   ]
-}
-
-fn field_test(
-  name: String,
-  make: fn() -> Result(Uuid, FieldError),
-  expected: FieldError,
-) -> UnitNode {
-  it(name <> " gives " <> inspect(expected), fn() {
-    // Act
-    let result = make()
-
-    // Assert
-    result
-    |> should
-    |> be_equal(Error(expected))
-    |> or_fail_with("Expected " <> inspect(expected))
-  })
 }
