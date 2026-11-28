@@ -564,84 +564,88 @@ fn nibble_tests() -> List(UnitNode) {
 
 fn variant_tests() -> List(UnitNode) {
   [
-    it("reports a UUID with layout marker 0 in the old NCS layout", fn() {
-      // Arrange
-      let uuid = unwrap(from_bit_array(<<0:64, 0:3, 0:61>>), max)
+    group("the old NCS layout", [
+      it("is read from the lowest marker", fn() {
+        // Arrange
+        let uuid = unwrap(from_bit_array(<<0:64, 0:3, 0:61>>), max)
 
-      // Act
-      let found = variant(uuid)
+        // Act
+        let found = variant(uuid)
 
-      // Assert
-      found
-      |> should
-      |> be_equal(Ncs)
-      |> or_fail_with("Expected Ncs")
-    }),
-    it("reports a UUID with layout marker 1 in the old NCS layout", fn() {
-      // Arrange
-      let uuid = unwrap(from_bit_array(<<0:64, 1:3, 0:61>>), max)
+        // Assert
+        found
+        |> should
+        |> be_equal(Ncs)
+        |> or_fail_with("Expected Ncs")
+      }),
+      it("is read from the second marker", fn() {
+        // Arrange
+        let uuid = unwrap(from_bit_array(<<0:64, 1:3, 0:61>>), max)
 
-      // Act
-      let found = variant(uuid)
+        // Act
+        let found = variant(uuid)
 
-      // Assert
-      found
-      |> should
-      |> be_equal(Ncs)
-      |> or_fail_with("Expected Ncs")
-    }),
-    it("reports a UUID with layout marker 2 in the old NCS layout", fn() {
-      // Arrange
-      let uuid = unwrap(from_bit_array(<<0:64, 2:3, 0:61>>), max)
+        // Assert
+        found
+        |> should
+        |> be_equal(Ncs)
+        |> or_fail_with("Expected Ncs")
+      }),
+      it("is read from the third marker", fn() {
+        // Arrange
+        let uuid = unwrap(from_bit_array(<<0:64, 2:3, 0:61>>), max)
 
-      // Act
-      let found = variant(uuid)
+        // Act
+        let found = variant(uuid)
 
-      // Assert
-      found
-      |> should
-      |> be_equal(Ncs)
-      |> or_fail_with("Expected Ncs")
-    }),
-    it("reports a UUID with layout marker 3 in the old NCS layout", fn() {
-      // Arrange
-      let uuid = unwrap(from_bit_array(<<0:64, 3:3, 0:61>>), max)
+        // Assert
+        found
+        |> should
+        |> be_equal(Ncs)
+        |> or_fail_with("Expected Ncs")
+      }),
+      it("is read from the highest marker", fn() {
+        // Arrange
+        let uuid = unwrap(from_bit_array(<<0:64, 3:3, 0:61>>), max)
 
-      // Act
-      let found = variant(uuid)
+        // Act
+        let found = variant(uuid)
 
-      // Assert
-      found
-      |> should
-      |> be_equal(Ncs)
-      |> or_fail_with("Expected Ncs")
-    }),
-    it("reports a UUID with layout marker 4 in the standard layout", fn() {
-      // Arrange
-      let uuid = unwrap(from_bit_array(<<0:64, 4:3, 0:61>>), max)
+        // Assert
+        found
+        |> should
+        |> be_equal(Ncs)
+        |> or_fail_with("Expected Ncs")
+      }),
+    ]),
+    group("the standard layout", [
+      it("is read from its lower marker", fn() {
+        // Arrange
+        let uuid = unwrap(from_bit_array(<<0:64, 4:3, 0:61>>), max)
 
-      // Act
-      let found = variant(uuid)
+        // Act
+        let found = variant(uuid)
 
-      // Assert
-      found
-      |> should
-      |> be_equal(Rfc)
-      |> or_fail_with("Expected Rfc")
-    }),
-    it("reports a UUID with layout marker 5 in the standard layout", fn() {
-      // Arrange
-      let uuid = unwrap(from_bit_array(<<0:64, 5:3, 0:61>>), max)
+        // Assert
+        found
+        |> should
+        |> be_equal(Rfc)
+        |> or_fail_with("Expected Rfc")
+      }),
+      it("is read from its upper marker", fn() {
+        // Arrange
+        let uuid = unwrap(from_bit_array(<<0:64, 5:3, 0:61>>), max)
 
-      // Act
-      let found = variant(uuid)
+        // Act
+        let found = variant(uuid)
 
-      // Assert
-      found
-      |> should
-      |> be_equal(Rfc)
-      |> or_fail_with("Expected Rfc")
-    }),
+        // Assert
+        found
+        |> should
+        |> be_equal(Rfc)
+        |> or_fail_with("Expected Rfc")
+      }),
+    ]),
     it("reports a UUID in Microsoft's old layout", fn() {
       // Arrange
       let uuid = unwrap(from_bit_array(<<0:64, 6:3, 0:61>>), max)

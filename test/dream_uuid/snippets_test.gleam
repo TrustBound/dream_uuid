@@ -61,7 +61,7 @@ pub fn tests() -> TestSuite {
 
 fn quick_start_tests() -> List(UnitNode) {
   [
-    it("the guide's new_id example makes a time-ordered UUID", fn() {
+    it("the youid guide makes a new ID as a time-ordered UUID", fn() {
       // Act
       let found = new_id() |> from_string |> result.map(version)
 
@@ -72,7 +72,7 @@ fn quick_start_tests() -> List(UnitNode) {
       |> be_equal(V7)
       |> or_fail_with("Expected Ok(V7)")
     }),
-    it("the guide's read_id example reads a UUID written in capitals", fn() {
+    it("the youid guide reads an ID written in capitals", fn() {
       // Act
       let found =
         read_id("6BA7B810-9DAD-11D1-80B4-00C04FD430C8")
@@ -85,7 +85,7 @@ fn quick_start_tests() -> List(UnitNode) {
       |> be_equal("6ba7b810-9dad-11d1-80b4-00c04fd430c8")
       |> or_fail_with("Expected the DNS namespace")
     }),
-    it("the guide's read_id example refuses a UUID in braces", fn() {
+    it("the youid guide refuses an ID in braces", fn() {
       // Act
       let found = read_id("{6ba7b810-9dad-11d1-80b4-00c04fd430c8}")
 
@@ -165,32 +165,29 @@ fn created_at_tests() -> List(UnitNode) {
 fn youid_tests() -> List(UnitNode) {
   let timestamp = <<0x1EC9414:28, 0xC232AB00:32>>
   [
-    it(
-      "keeps the bytes of 1,000 random UUIDs and of the nil, max, version 6 and custom UUIDs when passed through youid",
-      fn() {
-        // Arrange
-        let seed = new_seed()
-        println("seed for youid: " <> int.to_string(seed))
-        let random_uuids = random_uuids(seed, 1000)
-        let uuids = [
+    it("hands UUIDs to youid and back without changing them", fn() {
+      // Arrange
+      let seed = new_seed()
+      println("seed for youid: " <> int.to_string(seed))
+      let random_uuids = random_uuids(seed, 1000)
+      let uuids = [
+        nil,
+        max,
+        unwrap(v6_from(timestamp, 0x33C8, 0x9F6BDECED846), nil),
+        unwrap(
+          v8(<<0x2489E9AD:32, 0x2EE20E00:32, 0x0EC932D5:32, 0xF69181C0:32>>),
           nil,
-          max,
-          unwrap(v6_from(timestamp, 0x33C8, 0x9F6BDECED846), nil),
-          unwrap(
-            v8(<<0x2489E9AD:32, 0x2EE20E00:32, 0x0EC932D5:32, 0xF69181C0:32>>),
-            nil,
-          ),
-          unwrap(v1_from(timestamp, 0x33C8, 0x9F6BDECED846), nil),
-          ..random_uuids
-        ]
+        ),
+        unwrap(v1_from(timestamp, 0x33C8, 0x9F6BDECED846), nil),
+        ..random_uuids
+      ]
 
-        // Assert
-        uuids
-        |> should
-        |> survive_youid_round_trip()
-        |> or_fail_with("Expected each UUID back through youid")
-      },
-    ),
+      // Assert
+      uuids
+      |> should
+      |> survive_youid_round_trip()
+      |> or_fail_with("Expected each UUID back through youid")
+    }),
     it(
       "keeps the text of version 1, random and time-ordered UUIDs made by youid",
       fn() {

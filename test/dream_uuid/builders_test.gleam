@@ -99,7 +99,7 @@ fn size_tests() -> List(UnitNode) {
       |> be_equal(SizeError(128, 120))
       |> or_fail_with("Expected SizeError(128, 120)")
     }),
-    it("refuses a custom UUID of 127 bits, because a UUID is 128 bits", fn() {
+    it("refuses a custom UUID that is one bit short", fn() {
       // Act
       let result = v8(<<0:127>>)
 
@@ -189,7 +189,7 @@ fn field_tests() -> List(UnitNode) {
       |> or_fail_with("Expected FieldOutOfRange(UnixMilliseconds, -1)")
     }),
     it(
-      "reports the bad time first when the time and the first random part are both wrong",
+      "names the time as the problem when the time and the random part are both wrong",
       fn() {
         // Act
         let result = v7_from(-1, 0x1000, <<0x18C4DC0C:30, 0x0C07398F:32>>)
@@ -213,7 +213,7 @@ fn field_tests() -> List(UnitNode) {
       |> be_equal(FieldOutOfRange(RandA, 0x1000))
       |> or_fail_with("Expected FieldOutOfRange(RandA, 0x1000)")
     }),
-    it("refuses 61 bits for the second random part, because it takes 62", fn() {
+    it("refuses a second random part that is one bit short", fn() {
       // Act
       let result = v7_from(0, 0, <<0:61>>)
 
@@ -224,7 +224,7 @@ fn field_tests() -> List(UnitNode) {
       |> be_equal(FieldWrongSize(RandB, 62, 61))
       |> or_fail_with("Expected FieldWrongSize(RandB, 62, 61)")
     }),
-    it("refuses a version 1 time of 59 bits, because it takes 60", fn() {
+    it("refuses a version 1 time that is one bit short", fn() {
       // Act
       let result = v1_from(<<0:59>>, 0, 0)
 
@@ -235,7 +235,7 @@ fn field_tests() -> List(UnitNode) {
       |> be_equal(FieldWrongSize(GregorianTimestamp, 60, 59))
       |> or_fail_with("Expected FieldWrongSize(GregorianTimestamp, 60, 59)")
     }),
-    it("refuses a version 6 time of 64 bits, because it takes 60", fn() {
+    it("refuses a version 6 time that is four bits too long", fn() {
       // Act
       let result = v6_from(<<0:64>>, 0, 0)
 

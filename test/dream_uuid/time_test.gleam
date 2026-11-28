@@ -78,7 +78,7 @@ fn milliseconds_tests() -> List(UnitNode) {
       |> be_equal(0)
       |> or_fail_with("Expected Some(0)")
     }),
-    it("reads a time just before 1970 as negative milliseconds", fn() {
+    it("reads a time just before 1970 as one millisecond before", fn() {
       // Arrange
       let uuid = unwrap(v1_from(before_unix_epoch, 0, 0), max)
 
@@ -191,7 +191,7 @@ fn seconds_tests() -> List(UnitNode) {
       },
     ),
     it(
-      "reads a time just before 1970 as one second before, plus nanoseconds",
+      "reads a time 100 nanoseconds before 1970 as the second before, plus the rest",
       fn() {
         // Arrange
         let uuid = unwrap(v1_from(before_unix_epoch, 0, 0), max)

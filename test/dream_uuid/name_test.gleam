@@ -25,8 +25,8 @@ pub fn tests() -> TestSuite {
     group("the standard namespaces", namespace_tests()),
     group("making name-based UUIDs", name_tests()),
     group("making name-based UUIDs from bytes", bytes_tests()),
-    group("the MD5 hash in the package", md5_tests()),
-    group("the SHA-1 hash in the package", sha1_tests()),
+    group("hashing names with MD5", md5_tests()),
+    group("hashing names with SHA-1", sha1_tests()),
   ])
 }
 
@@ -246,22 +246,19 @@ fn bytes_tests() -> List(UnitNode) {
       |> be_equal("72407ae4-b3f3-5540-9eea-24279712bae7")
       |> or_fail_with("Expected 72407ae4-b3f3-5540-9eea-24279712bae7")
     }),
-    it(
-      "refuses a name of 7 bits using MD5, because it is not whole bytes",
-      fn() {
-        // Act
-        let result = v3_bytes(namespace_dns, <<0:7>>)
+    it("refuses a name using MD5 that is not whole bytes (one bit short)", fn() {
+      // Act
+      let result = v3_bytes(namespace_dns, <<0:7>>)
 
-        // Assert
-        result
-        |> should
-        |> be_error()
-        |> be_equal(SizeError(8, 7))
-        |> or_fail_with("Expected SizeError(8, 7)")
-      },
-    ),
+      // Assert
+      result
+      |> should
+      |> be_error()
+      |> be_equal(SizeError(8, 7))
+      |> or_fail_with("Expected SizeError(8, 7)")
+    }),
     it(
-      "refuses a name of 7 bits using SHA-1, because it is not whole bytes",
+      "refuses a name using SHA-1 that is not whole bytes (one bit short)",
       fn() {
         // Act
         let result = v5_bytes(namespace_dns, <<0:7>>)
@@ -274,22 +271,19 @@ fn bytes_tests() -> List(UnitNode) {
         |> or_fail_with("Expected SizeError(8, 7)")
       },
     ),
-    it(
-      "refuses a name of 9 bits using MD5, because it is not whole bytes",
-      fn() {
-        // Act
-        let result = v3_bytes(namespace_dns, <<0:9>>)
+    it("refuses a name using MD5 that is not whole bytes (one bit over)", fn() {
+      // Act
+      let result = v3_bytes(namespace_dns, <<0:9>>)
 
-        // Assert
-        result
-        |> should
-        |> be_error()
-        |> be_equal(SizeError(16, 9))
-        |> or_fail_with("Expected SizeError(16, 9)")
-      },
-    ),
+      // Assert
+      result
+      |> should
+      |> be_error()
+      |> be_equal(SizeError(16, 9))
+      |> or_fail_with("Expected SizeError(16, 9)")
+    }),
     it(
-      "refuses a name of 9 bits using SHA-1, because it is not whole bytes",
+      "refuses a name using SHA-1 that is not whole bytes (one bit over)",
       fn() {
         // Act
         let result = v5_bytes(namespace_dns, <<0:9>>)
@@ -350,7 +344,7 @@ fn md5_tests() -> List(UnitNode) {
       |> be_equal("900150983cd24fb0d6963f7d28e17f72")
       |> or_fail_with("Expected 900150983cd24fb0d6963f7d28e17f72")
     }),
-    it("hashes the name message digest", fn() {
+    it("hashes a two-word name", fn() {
       // Arrange
       let text = "message digest"
       let #(a, b, c, d) = md5(<<text:utf8>>)
