@@ -20,7 +20,7 @@
 
 ## What is Dream UUID?
 
-Dream UUID makes, reads and prints every kind of UUID in RFC 9562, on Erlang and on JavaScript. Give your rows time-ordered v7 IDs and they sort in the order you made them, across every process on the node, with nothing to start or supervise. It never refuses a UUID it's handed: the nil UUID, the max UUID and versions the standard doesn't define all come back with the same bytes.
+Dream UUID gives your app UUIDs it can count on. New ones sort in the order you made them, so your tables stay fast and your records stay in order. It accepts every valid UUID it's handed, including the rare kinds other systems sometimes produce, and gives it back exactly as it came. And it runs the same on the server and in the browser.
 
 ## Features
 
