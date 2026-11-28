@@ -5,7 +5,7 @@ All notable changes to `dream_uuid` will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [1.0.0] - Unreleased
+## [1.0.0] - 2026-11-28
 
 ### Added
 - `dream_uuid.Uuid`, a UUID of 128 bits. Each 128-bit value is a valid
