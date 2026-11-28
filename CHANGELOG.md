@@ -1,6 +1,6 @@
 # Changelog
 
-All notable changes to `dream_uuid` will be documented in this file.
+All notable changes to Dream UUID will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
@@ -33,7 +33,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   clock sequence are random and made one time when the module loads.
 - Erlang and JavaScript. On JavaScript, v3 and v5 use MD5 and SHA-1 in
   pure Gleam, and no value above 2^53 is ever a JavaScript number.
-- The guide "Using dream_uuid", with the youid conversion as a tested
+- The guide "Using Dream UUID", with the youid conversion as a tested
   snippet.
 
 ### Testing

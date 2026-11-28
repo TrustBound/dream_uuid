@@ -1,6 +1,6 @@
-# Using dream_uuid
+# Using Dream UUID
 
-dream_uuid makes, reads and prints UUIDs for each version of RFC 9562, on Erlang and on JavaScript. Each 128-bit value is a valid `Uuid`. This guide tells which version to use, how the text forms work, how v7 keeps its order, and how to use a `Uuid` with `gleam/time`, youid and PostgreSQL.
+Dream UUID makes, reads and prints every kind of UUID in RFC 9562, on Erlang and on JavaScript, and any 16 bytes are a valid `Uuid`. This guide tells which version to use, how the text forms work, how v7 keeps its order, and how to use a `Uuid` with `gleam/time`, youid and PostgreSQL.
 
 ## Which version to use
 
@@ -48,7 +48,7 @@ Each function reads one form of the RFC. Every other form gets an exact error:
 | A hyphen in another position | `f81d-4fae7dec-11d0-a765-00a0c91e6bf6` | `InvalidCharacter(4, "-")` | `MissingUrnPrefix` |
 | A space at an end | `" f81d4fae-7dec-11d0-a765-00a0c91e6bf6"` | `WrongLength(37)` | `MissingUrnPrefix` |
 
-RFC 9562 does not define braces or the 32-digit form, so dream_uuid refuses them. If your input has braces, remove them before you call `from_string`.
+RFC 9562 does not define braces or the 32-digit form, so Dream UUID refuses them. If your input has braces, remove them before you call `from_string`.
 
 The `urn:uuid:` prefix is not case-sensitive. A position in an error of `from_urn` counts from the start of the URN, and `WrongLength` gives the length of the whole text.
 
@@ -149,12 +149,12 @@ On JavaScript, the counter is a `BigInt` at module level, so no value above 2^53
 
 v1 and v6 use one counter of 100 ns steps from 1582-10-15, in the same way as v7. Thus each new v1 or v6 has a later time than the one before it.
 
-- The node of v1 is 48 random bits with the multicast bit set (RFC 9562 section 6.10). The clock sequence of v1 is 14 random bits. Both are made one time when the module loads. dream_uuid never reads a MAC address.
+- The node of v1 is 48 random bits with the multicast bit set (RFC 9562 section 6.10). The clock sequence of v1 is 14 random bits. Both are made one time when the module loads. It never reads a MAC address.
 - Each v6 gets a new random clock sequence and a new random node, with the multicast bit set, as RFC 9562 section 5.6 recommends.
 
 ## Time fields with gleam/time
 
-`unix_seconds_and_nanoseconds` gives the pair that `gleam/time` takes. dream_uuid depends only on `gleam_stdlib`, so add `gleam_time` to your project for this:
+`unix_seconds_and_nanoseconds` gives the pair that `gleam/time` takes. Dream UUID depends only on `gleam_stdlib`, so add `gleam_time` to your project for this:
 
 ### Read the time of a UUID <a href="https://github.com/TrustBound/dream_uuid/blob/1.0.0/test/snippets/created_at.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
@@ -173,7 +173,7 @@ pub fn created_at(uuid: Uuid) -> Option(Timestamp) {
 
 ## youid
 
-dream_uuid has no dependency on youid. The text form carries each 128-bit value, so two functions convert in both directions. Copy them into your app:
+Dream UUID has no dependency on youid. The text form carries each 128-bit value, so two functions convert in both directions. Copy them into your app:
 
 ### Convert to and from youid <a href="https://github.com/TrustBound/dream_uuid/blob/1.0.0/test/snippets/youid_interop.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
@@ -193,7 +193,7 @@ pub fn from_youid(uuid: youid.Uuid) -> Result(dream_uuid.Uuid, ParseError) {
 }
 ```
 
-`youid.from_bit_array` refuses the nil UUID, the max UUID, v6, v8 and the versions 9 to 14. Thus the conversion goes through the text. The tests of dream_uuid convert 1,000 random values, nil, max, and the v1, v6 and v8 vectors both ways.
+`youid.from_bit_array` refuses the nil UUID, the max UUID, v6, v8 and the versions 9 to 14. Thus the conversion goes through the text. The tests of Dream UUID convert 1,000 random values, nil, max, and the v1, v6 and v8 vectors both ways.
 
 ## PostgreSQL
 
@@ -201,9 +201,9 @@ dream_postgres reads and writes a `uuid` column as a `dream_uuid.Uuid`, through 
 
 ## Erlang and JavaScript
 
-dream_uuid is pure Gleam, with one Erlang file and one JavaScript file for random bits, clocks and the counters.
+Dream UUID is pure Gleam, with one Erlang file and one JavaScript file for random bits, clocks and the counters.
 
-- **Random bits** come from `crypto:strong_rand_bytes/1` on Erlang and from `crypto.getRandomValues` on JavaScript. On Erlang, `crypto` raises `low_entropy` when the operating system has no entropy. dream_uuid does not catch it, because a UUID from weak random bits is worse than a crash.
+- **Random bits** come from `crypto:strong_rand_bytes/1` on Erlang and from `crypto.getRandomValues` on JavaScript. On Erlang, `crypto` raises `low_entropy` when the operating system has no entropy. Dream UUID does not catch it, because a UUID from weak random bits is worse than a crash.
 - **Hashes.** v3 and v5 use `erlang:md5/1` and `crypto:hash/2` on Erlang. A browser has no synchronous hash, so on JavaScript v3 and v5 use MD5 and SHA-1 in pure Gleam. The tests compare the Gleam code with Erlang for each input length from 0 to 200 bytes.
 - **Integers.** The 128 bits are four words of 32 bits, and each value in the arithmetic stays below 2^53. Thus no value loses bits on JavaScript.
 
