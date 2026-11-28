@@ -20,13 +20,13 @@ const a1_clock_sequence = 0x33C8
 const a1_node = 0x9F6BDECED846
 
 pub fn tests() -> TestSuite {
-  describe("the vectors of RFC 9562", vector_tests())
+  describe("the examples in RFC 9562", vector_tests())
 }
 
 fn vector_tests() -> List(UnitNode) {
   [
-    group("A.1 v1", [
-      it("gives c232ab00-9414-11ec-b3c8-9f6bdeced846", fn() {
+    group("the version 1 example in RFC 9562", [
+      it("makes the UUID the standard gives", fn() {
         // Arrange
         let uuid = unwrap(v1_from(timestamp, a1_clock_sequence, a1_node), nil)
 
@@ -71,7 +71,7 @@ fn vector_tests() -> List(UnitNode) {
           "Expected the UUID of c232ab00-9414-11ec-b3c8-9f6bdeced846",
         )
       }),
-      it("has the version V1", fn() {
+      it("reports version 1", fn() {
         // Arrange
         let uuid = unwrap(v1_from(timestamp, a1_clock_sequence, a1_node), nil)
 
@@ -84,7 +84,7 @@ fn vector_tests() -> List(UnitNode) {
         |> be_equal(V1)
         |> or_fail_with("Expected V1")
       }),
-      it("has the variant Rfc", fn() {
+      it("uses the standard layout", fn() {
         // Arrange
         let uuid = unwrap(v1_from(timestamp, a1_clock_sequence, a1_node), nil)
 
@@ -97,7 +97,7 @@ fn vector_tests() -> List(UnitNode) {
         |> be_equal(Rfc)
         |> or_fail_with("Expected Rfc")
       }),
-      it("has the time 1645557742000 ms", fn() {
+      it("has the time the standard gives", fn() {
         // Arrange
         let uuid = unwrap(v1_from(timestamp, a1_clock_sequence, a1_node), nil)
 
@@ -111,7 +111,7 @@ fn vector_tests() -> List(UnitNode) {
         |> be_equal(1_645_557_742_000)
         |> or_fail_with("Expected Some(1645557742000)")
       }),
-      it("gives its clock sequence back", fn() {
+      it("gives back the clock sequence it was made with", fn() {
         // Arrange
         let uuid = unwrap(v1_from(timestamp, a1_clock_sequence, a1_node), nil)
 
@@ -125,7 +125,7 @@ fn vector_tests() -> List(UnitNode) {
         |> be_equal(a1_clock_sequence)
         |> or_fail_with("Expected Some(0x33C8)")
       }),
-      it("gives its node back", fn() {
+      it("gives back the node it was made with", fn() {
         // Arrange
         let uuid = unwrap(v1_from(timestamp, a1_clock_sequence, a1_node), nil)
 
@@ -140,8 +140,8 @@ fn vector_tests() -> List(UnitNode) {
         |> or_fail_with("Expected Some(0x9F6BDECED846)")
       }),
     ]),
-    group("A.2 v3", [
-      it("gives 5df41881-3aed-3515-88a7-2f4a814cf09e", fn() {
+    group("the name-based example using MD5 in RFC 9562", [
+      it("makes the UUID the standard gives", fn() {
         // Arrange
         let uuid = v3(namespace_dns, "www.example.com")
 
@@ -186,7 +186,7 @@ fn vector_tests() -> List(UnitNode) {
           "Expected the UUID of 5df41881-3aed-3515-88a7-2f4a814cf09e",
         )
       }),
-      it("has the version V3", fn() {
+      it("reports version 3", fn() {
         // Arrange
         let uuid = v3(namespace_dns, "www.example.com")
 
@@ -199,7 +199,7 @@ fn vector_tests() -> List(UnitNode) {
         |> be_equal(V3)
         |> or_fail_with("Expected V3")
       }),
-      it("has the variant Rfc", fn() {
+      it("uses the standard layout", fn() {
         // Arrange
         let uuid = v3(namespace_dns, "www.example.com")
 
@@ -213,8 +213,8 @@ fn vector_tests() -> List(UnitNode) {
         |> or_fail_with("Expected Rfc")
       }),
     ]),
-    group("A.3 v4", [
-      it("gives 919108f7-52d1-4320-9bac-f847db4148a8", fn() {
+    group("the random example in RFC 9562", [
+      it("makes the UUID the standard gives", fn() {
         // Arrange
         let uuid =
           unwrap(
@@ -286,7 +286,7 @@ fn vector_tests() -> List(UnitNode) {
           "Expected the UUID of 919108f7-52d1-4320-9bac-f847db4148a8",
         )
       }),
-      it("has the version V4", fn() {
+      it("reports version 4", fn() {
         // Arrange
         let uuid =
           unwrap(
@@ -308,7 +308,7 @@ fn vector_tests() -> List(UnitNode) {
         |> be_equal(V4)
         |> or_fail_with("Expected V4")
       }),
-      it("has the variant Rfc", fn() {
+      it("uses the standard layout", fn() {
         // Arrange
         let uuid =
           unwrap(
@@ -331,8 +331,8 @@ fn vector_tests() -> List(UnitNode) {
         |> or_fail_with("Expected Rfc")
       }),
     ]),
-    group("A.4 v5", [
-      it("gives 2ed6657d-e927-568b-95e1-2665a8aea6a2", fn() {
+    group("the name-based example using SHA-1 in RFC 9562", [
+      it("makes the UUID the standard gives", fn() {
         // Arrange
         let uuid = v5(namespace_dns, "www.example.com")
 
@@ -377,7 +377,7 @@ fn vector_tests() -> List(UnitNode) {
           "Expected the UUID of 2ed6657d-e927-568b-95e1-2665a8aea6a2",
         )
       }),
-      it("has the version V5", fn() {
+      it("reports version 5", fn() {
         // Arrange
         let uuid = v5(namespace_dns, "www.example.com")
 
@@ -390,7 +390,7 @@ fn vector_tests() -> List(UnitNode) {
         |> be_equal(V5)
         |> or_fail_with("Expected V5")
       }),
-      it("has the variant Rfc", fn() {
+      it("uses the standard layout", fn() {
         // Arrange
         let uuid = v5(namespace_dns, "www.example.com")
 
@@ -404,8 +404,8 @@ fn vector_tests() -> List(UnitNode) {
         |> or_fail_with("Expected Rfc")
       }),
     ]),
-    group("A.5 v6", [
-      it("gives 1ec9414c-232a-6b00-b3c8-9f6bdeced846", fn() {
+    group("the version 6 example in RFC 9562", [
+      it("makes the UUID the standard gives", fn() {
         // Arrange
         let uuid = unwrap(v6_from(timestamp, a1_clock_sequence, a1_node), nil)
 
@@ -450,7 +450,7 @@ fn vector_tests() -> List(UnitNode) {
           "Expected the UUID of 1ec9414c-232a-6b00-b3c8-9f6bdeced846",
         )
       }),
-      it("has the version V6", fn() {
+      it("reports version 6", fn() {
         // Arrange
         let uuid = unwrap(v6_from(timestamp, a1_clock_sequence, a1_node), nil)
 
@@ -463,7 +463,7 @@ fn vector_tests() -> List(UnitNode) {
         |> be_equal(V6)
         |> or_fail_with("Expected V6")
       }),
-      it("has the variant Rfc", fn() {
+      it("uses the standard layout", fn() {
         // Arrange
         let uuid = unwrap(v6_from(timestamp, a1_clock_sequence, a1_node), nil)
 
@@ -476,7 +476,7 @@ fn vector_tests() -> List(UnitNode) {
         |> be_equal(Rfc)
         |> or_fail_with("Expected Rfc")
       }),
-      it("has the time 1645557742000 ms", fn() {
+      it("has the time the standard gives", fn() {
         // Arrange
         let uuid = unwrap(v6_from(timestamp, a1_clock_sequence, a1_node), nil)
 
@@ -490,7 +490,7 @@ fn vector_tests() -> List(UnitNode) {
         |> be_equal(1_645_557_742_000)
         |> or_fail_with("Expected Some(1645557742000)")
       }),
-      it("gives its clock sequence back", fn() {
+      it("gives back the clock sequence it was made with", fn() {
         // Arrange
         let uuid = unwrap(v6_from(timestamp, a1_clock_sequence, a1_node), nil)
 
@@ -504,7 +504,7 @@ fn vector_tests() -> List(UnitNode) {
         |> be_equal(a1_clock_sequence)
         |> or_fail_with("Expected Some(0x33C8)")
       }),
-      it("gives its node back", fn() {
+      it("gives back the node it was made with", fn() {
         // Arrange
         let uuid = unwrap(v6_from(timestamp, a1_clock_sequence, a1_node), nil)
 
@@ -519,8 +519,8 @@ fn vector_tests() -> List(UnitNode) {
         |> or_fail_with("Expected Some(0x9F6BDECED846)")
       }),
     ]),
-    group("A.6 v7", [
-      it("gives 017f22e2-79b0-7cc3-98c4-dc0c0c07398f", fn() {
+    group("the time-ordered example in RFC 9562", [
+      it("makes the UUID the standard gives", fn() {
         // Arrange
         let uuid =
           unwrap(
@@ -577,7 +577,7 @@ fn vector_tests() -> List(UnitNode) {
           "Expected the UUID of 017f22e2-79b0-7cc3-98c4-dc0c0c07398f",
         )
       }),
-      it("has the version V7", fn() {
+      it("reports version 7", fn() {
         // Arrange
         let uuid =
           unwrap(
@@ -594,7 +594,7 @@ fn vector_tests() -> List(UnitNode) {
         |> be_equal(V7)
         |> or_fail_with("Expected V7")
       }),
-      it("has the variant Rfc", fn() {
+      it("uses the standard layout", fn() {
         // Arrange
         let uuid =
           unwrap(
@@ -611,7 +611,7 @@ fn vector_tests() -> List(UnitNode) {
         |> be_equal(Rfc)
         |> or_fail_with("Expected Rfc")
       }),
-      it("has the time 1645557742000 ms", fn() {
+      it("has the time the standard gives", fn() {
         // Arrange
         let uuid =
           unwrap(
@@ -630,8 +630,8 @@ fn vector_tests() -> List(UnitNode) {
         |> or_fail_with("Expected Some(1645557742000)")
       }),
     ]),
-    group("B.1 v8", [
-      it("gives 2489e9ad-2ee2-8e00-8ec9-32d5f69181c0", fn() {
+    group("the first custom example in RFC 9562", [
+      it("makes the UUID the standard gives", fn() {
         // Arrange
         let uuid =
           unwrap(
@@ -688,7 +688,7 @@ fn vector_tests() -> List(UnitNode) {
           "Expected the UUID of 2489e9ad-2ee2-8e00-8ec9-32d5f69181c0",
         )
       }),
-      it("has the version V8", fn() {
+      it("reports version 8", fn() {
         // Arrange
         let uuid =
           unwrap(
@@ -705,7 +705,7 @@ fn vector_tests() -> List(UnitNode) {
         |> be_equal(V8)
         |> or_fail_with("Expected V8")
       }),
-      it("has the variant Rfc", fn() {
+      it("uses the standard layout", fn() {
         // Arrange
         let uuid =
           unwrap(
@@ -723,8 +723,8 @@ fn vector_tests() -> List(UnitNode) {
         |> or_fail_with("Expected Rfc")
       }),
     ]),
-    group("B.2 v8", [
-      it("gives 5c146b14-3c52-8afd-938a-375d0df1fbf6", fn() {
+    group("the second custom example in RFC 9562", [
+      it("makes the UUID the standard gives", fn() {
         // Arrange
         let uuid =
           unwrap(
@@ -781,7 +781,7 @@ fn vector_tests() -> List(UnitNode) {
           "Expected the UUID of 5c146b14-3c52-8afd-938a-375d0df1fbf6",
         )
       }),
-      it("has the version V8", fn() {
+      it("reports version 8", fn() {
         // Arrange
         let uuid =
           unwrap(
@@ -798,7 +798,7 @@ fn vector_tests() -> List(UnitNode) {
         |> be_equal(V8)
         |> or_fail_with("Expected V8")
       }),
-      it("has the variant Rfc", fn() {
+      it("uses the standard layout", fn() {
         // Arrange
         let uuid =
           unwrap(
@@ -816,8 +816,8 @@ fn vector_tests() -> List(UnitNode) {
         |> or_fail_with("Expected Rfc")
       }),
     ]),
-    group("5.9 nil", [
-      it("gives 00000000-0000-0000-0000-000000000000", fn() {
+    group("the nil UUID in RFC 9562", [
+      it("makes the UUID the standard gives", fn() {
         // Arrange
         let uuid = nil
 
@@ -862,7 +862,7 @@ fn vector_tests() -> List(UnitNode) {
           "Expected the UUID of 00000000-0000-0000-0000-000000000000",
         )
       }),
-      it("has the version Unknown(0)", fn() {
+      it("reports an unknown version, 0", fn() {
         // Arrange
         let uuid = nil
 
@@ -875,7 +875,7 @@ fn vector_tests() -> List(UnitNode) {
         |> be_equal(Unknown(0))
         |> or_fail_with("Expected Unknown(0)")
       }),
-      it("has the variant Ncs", fn() {
+      it("uses the old NCS layout", fn() {
         // Arrange
         let uuid = nil
 
@@ -889,8 +889,8 @@ fn vector_tests() -> List(UnitNode) {
         |> or_fail_with("Expected Ncs")
       }),
     ]),
-    group("5.10 max", [
-      it("gives ffffffff-ffff-ffff-ffff-ffffffffffff", fn() {
+    group("the max UUID in RFC 9562", [
+      it("makes the UUID the standard gives", fn() {
         // Arrange
         let uuid = max
 
@@ -935,7 +935,7 @@ fn vector_tests() -> List(UnitNode) {
           "Expected the UUID of ffffffff-ffff-ffff-ffff-ffffffffffff",
         )
       }),
-      it("has the version Unknown(15)", fn() {
+      it("reports an unknown version, 15", fn() {
         // Arrange
         let uuid = max
 
@@ -948,7 +948,7 @@ fn vector_tests() -> List(UnitNode) {
         |> be_equal(Unknown(15))
         |> or_fail_with("Expected Unknown(15)")
       }),
-      it("has the variant Future", fn() {
+      it("uses the reserved layout", fn() {
         // Arrange
         let uuid = max
 

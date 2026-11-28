@@ -22,43 +22,49 @@ const after_unix_epoch = <<0x01B21DD2:28, 0x13814001:32>>
 
 pub fn tests() -> TestSuite {
   describe("the time fields", [
-    group("unix_milliseconds", milliseconds_tests()),
-    group("unix_seconds_and_nanoseconds", seconds_tests()),
-    group("no time", no_time_tests()),
+    group("reading the time in milliseconds", milliseconds_tests()),
+    group("reading the time in seconds and nanoseconds", seconds_tests()),
+    group("UUIDs that carry no time", no_time_tests()),
   ])
 }
 
 fn milliseconds_tests() -> List(UnitNode) {
   [
-    it("v1 at 1582-10-15 gives Some(-12219292800000)", fn() {
-      // Arrange
-      let uuid = unwrap(v1_from(<<0:60>>, 0, 0), max)
+    it(
+      "reads the start of the Gregorian calendar in a version 1 UUID as negative milliseconds",
+      fn() {
+        // Arrange
+        let uuid = unwrap(v1_from(<<0:60>>, 0, 0), max)
 
-      // Act
-      let found = unix_milliseconds(uuid)
+        // Act
+        let found = unix_milliseconds(uuid)
 
-      // Assert
-      found
-      |> should
-      |> be_some()
-      |> be_equal(-12_219_292_800_000)
-      |> or_fail_with("Expected Some(-12219292800000)")
-    }),
-    it("v6 at 1582-10-15 gives Some(-12219292800000)", fn() {
-      // Arrange
-      let uuid = unwrap(v6_from(<<0:60>>, 0, 0), max)
+        // Assert
+        found
+        |> should
+        |> be_some()
+        |> be_equal(-12_219_292_800_000)
+        |> or_fail_with("Expected Some(-12219292800000)")
+      },
+    ),
+    it(
+      "reads the start of the Gregorian calendar in a version 6 UUID as negative milliseconds",
+      fn() {
+        // Arrange
+        let uuid = unwrap(v6_from(<<0:60>>, 0, 0), max)
 
-      // Act
-      let found = unix_milliseconds(uuid)
+        // Act
+        let found = unix_milliseconds(uuid)
 
-      // Assert
-      found
-      |> should
-      |> be_some()
-      |> be_equal(-12_219_292_800_000)
-      |> or_fail_with("Expected Some(-12219292800000)")
-    }),
-    it("v1 at the Unix epoch gives Some(0)", fn() {
+        // Assert
+        found
+        |> should
+        |> be_some()
+        |> be_equal(-12_219_292_800_000)
+        |> or_fail_with("Expected Some(-12219292800000)")
+      },
+    ),
+    it("reads a version 1 UUID at the start of 1970 as 0 milliseconds", fn() {
       // Arrange
       let uuid = unwrap(v1_from(unix_epoch, 0, 0), max)
 
@@ -72,7 +78,7 @@ fn milliseconds_tests() -> List(UnitNode) {
       |> be_equal(0)
       |> or_fail_with("Expected Some(0)")
     }),
-    it("v1 one step before the Unix epoch gives Some(-1)", fn() {
+    it("reads a time just before 1970 as negative milliseconds", fn() {
       // Arrange
       let uuid = unwrap(v1_from(before_unix_epoch, 0, 0), max)
 
@@ -86,7 +92,7 @@ fn milliseconds_tests() -> List(UnitNode) {
       |> be_equal(-1)
       |> or_fail_with("Expected Some(-1)")
     }),
-    it("v6 one step after the Unix epoch gives Some(0)", fn() {
+    it("reads a version 6 time just after 1970 as 0 milliseconds", fn() {
       // Arrange
       let uuid = unwrap(v6_from(after_unix_epoch, 0, 0), max)
 
@@ -100,7 +106,7 @@ fn milliseconds_tests() -> List(UnitNode) {
       |> be_equal(0)
       |> or_fail_with("Expected Some(0)")
     }),
-    it("v1 at the last step of 60 bits gives Some(103072857660684)", fn() {
+    it("reads the latest time a version 1 UUID can hold", fn() {
       // Arrange
       let uuid = unwrap(v1_from(<<-1:60>>, 0, 0), max)
 
@@ -114,7 +120,7 @@ fn milliseconds_tests() -> List(UnitNode) {
       |> be_equal(103_072_857_660_684)
       |> or_fail_with("Expected Some(103072857660684)")
     }),
-    it("v7 at 0 gives Some(0)", fn() {
+    it("reads a time-ordered UUID at the start of 1970 as 0 milliseconds", fn() {
       // Arrange
       let uuid = unwrap(v7_from(0, 0, <<0:62>>), max)
 
@@ -128,68 +134,80 @@ fn milliseconds_tests() -> List(UnitNode) {
       |> be_equal(0)
       |> or_fail_with("Expected Some(0)")
     }),
-    it("v7 at 1645557742123 gives Some(1645557742123)", fn() {
-      // Arrange
-      let uuid = unwrap(v7_from(1_645_557_742_123, 0, <<0:62>>), max)
+    it(
+      "reads the milliseconds of a time-ordered UUID back as they were given",
+      fn() {
+        // Arrange
+        let uuid = unwrap(v7_from(1_645_557_742_123, 0, <<0:62>>), max)
 
-      // Act
-      let found = unix_milliseconds(uuid)
+        // Act
+        let found = unix_milliseconds(uuid)
 
-      // Assert
-      found
-      |> should
-      |> be_some()
-      |> be_equal(1_645_557_742_123)
-      |> or_fail_with("Expected Some(1645557742123)")
-    }),
+        // Assert
+        found
+        |> should
+        |> be_some()
+        |> be_equal(1_645_557_742_123)
+        |> or_fail_with("Expected Some(1645557742123)")
+      },
+    ),
   ]
 }
 
 fn seconds_tests() -> List(UnitNode) {
   [
-    it("v1 at 1582-10-15 gives Some(#(-12219292800, 0))", fn() {
-      // Arrange
-      let uuid = unwrap(v1_from(<<0:60>>, 0, 0), max)
+    it(
+      "reads the start of the Gregorian calendar in a version 1 UUID as negative seconds",
+      fn() {
+        // Arrange
+        let uuid = unwrap(v1_from(<<0:60>>, 0, 0), max)
 
-      // Act
-      let found = unix_seconds_and_nanoseconds(uuid)
+        // Act
+        let found = unix_seconds_and_nanoseconds(uuid)
 
-      // Assert
-      found
-      |> should
-      |> be_some()
-      |> be_equal(#(-12_219_292_800, 0))
-      |> or_fail_with("Expected Some(#(-12219292800, 0))")
-    }),
-    it("v1 at the Unix epoch gives Some(#(0, 0))", fn() {
-      // Arrange
-      let uuid = unwrap(v1_from(unix_epoch, 0, 0), max)
+        // Assert
+        found
+        |> should
+        |> be_some()
+        |> be_equal(#(-12_219_292_800, 0))
+        |> or_fail_with("Expected Some(#(-12219292800, 0))")
+      },
+    ),
+    it(
+      "reads a version 1 UUID at the start of 1970 as 0 seconds and 0 nanoseconds",
+      fn() {
+        // Arrange
+        let uuid = unwrap(v1_from(unix_epoch, 0, 0), max)
 
-      // Act
-      let found = unix_seconds_and_nanoseconds(uuid)
+        // Act
+        let found = unix_seconds_and_nanoseconds(uuid)
 
-      // Assert
-      found
-      |> should
-      |> be_some()
-      |> be_equal(#(0, 0))
-      |> or_fail_with("Expected Some(#(0, 0))")
-    }),
-    it("v1 one step before the Unix epoch gives Some(#(-1, 999999900))", fn() {
-      // Arrange
-      let uuid = unwrap(v1_from(before_unix_epoch, 0, 0), max)
+        // Assert
+        found
+        |> should
+        |> be_some()
+        |> be_equal(#(0, 0))
+        |> or_fail_with("Expected Some(#(0, 0))")
+      },
+    ),
+    it(
+      "reads a time just before 1970 as one second before, plus nanoseconds",
+      fn() {
+        // Arrange
+        let uuid = unwrap(v1_from(before_unix_epoch, 0, 0), max)
 
-      // Act
-      let found = unix_seconds_and_nanoseconds(uuid)
+        // Act
+        let found = unix_seconds_and_nanoseconds(uuid)
 
-      // Assert
-      found
-      |> should
-      |> be_some()
-      |> be_equal(#(-1, 999_999_900))
-      |> or_fail_with("Expected Some(#(-1, 999999900))")
-    }),
-    it("v6 one step after the Unix epoch gives Some(#(0, 100))", fn() {
+        // Assert
+        found
+        |> should
+        |> be_some()
+        |> be_equal(#(-1, 999_999_900))
+        |> or_fail_with("Expected Some(#(-1, 999999900))")
+      },
+    ),
+    it("reads a version 6 time just after 1970 as 100 nanoseconds", fn() {
       // Arrange
       let uuid = unwrap(v6_from(after_unix_epoch, 0, 0), max)
 
@@ -203,26 +221,9 @@ fn seconds_tests() -> List(UnitNode) {
       |> be_equal(#(0, 100))
       |> or_fail_with("Expected Some(#(0, 100))")
     }),
-    it(
-      "v1 at the last step of 60 bits gives Some(#(103072857660, 684697500))",
-      fn() {
-        // Arrange
-        let uuid = unwrap(v1_from(<<-1:60>>, 0, 0), max)
-
-        // Act
-        let found = unix_seconds_and_nanoseconds(uuid)
-
-        // Assert
-        found
-        |> should
-        |> be_some()
-        |> be_equal(#(103_072_857_660, 684_697_500))
-        |> or_fail_with("Expected Some(#(103072857660, 684697500))")
-      },
-    ),
-    it("v7 at 1645557742123 gives Some(#(1645557742, 123000000))", fn() {
+    it("reads the latest time a version 1 UUID can hold", fn() {
       // Arrange
-      let uuid = unwrap(v7_from(1_645_557_742_123, 0, <<0:62>>), max)
+      let uuid = unwrap(v1_from(<<-1:60>>, 0, 0), max)
 
       // Act
       let found = unix_seconds_and_nanoseconds(uuid)
@@ -231,15 +232,32 @@ fn seconds_tests() -> List(UnitNode) {
       found
       |> should
       |> be_some()
-      |> be_equal(#(1_645_557_742, 123_000_000))
-      |> or_fail_with("Expected Some(#(1645557742, 123000000))")
+      |> be_equal(#(103_072_857_660, 684_697_500))
+      |> or_fail_with("Expected Some(#(103072857660, 684697500))")
     }),
+    it(
+      "reads the whole milliseconds of a time-ordered UUID as nanoseconds",
+      fn() {
+        // Arrange
+        let uuid = unwrap(v7_from(1_645_557_742_123, 0, <<0:62>>), max)
+
+        // Act
+        let found = unix_seconds_and_nanoseconds(uuid)
+
+        // Assert
+        found
+        |> should
+        |> be_some()
+        |> be_equal(#(1_645_557_742, 123_000_000))
+        |> or_fail_with("Expected Some(#(1645557742, 123000000))")
+      },
+    ),
   ]
 }
 
 fn no_time_tests() -> List(UnitNode) {
   [
-    group("a v7 UUID", [
+    group("a time-ordered UUID", [
       it("has no clock sequence", fn() {
         // Arrange
         let uuid = unwrap(v7_from(1_645_557_742_123, 0, <<0:62>>), max)
@@ -267,8 +285,8 @@ fn no_time_tests() -> List(UnitNode) {
         |> or_fail_with("Expected None")
       }),
     ]),
-    group("nil", [
-      it("has no Unix milliseconds", fn() {
+    group("the nil UUID", [
+      it("has no time in milliseconds", fn() {
         // Arrange
         let uuid = nil
 
@@ -281,7 +299,7 @@ fn no_time_tests() -> List(UnitNode) {
         |> be_none()
         |> or_fail_with("Expected None")
       }),
-      it("has no Unix seconds and nanoseconds", fn() {
+      it("has no time in seconds and nanoseconds", fn() {
         // Arrange
         let uuid = nil
 
@@ -321,8 +339,8 @@ fn no_time_tests() -> List(UnitNode) {
         |> or_fail_with("Expected None")
       }),
     ]),
-    group("max", [
-      it("has no Unix milliseconds", fn() {
+    group("the max UUID", [
+      it("has no time in milliseconds", fn() {
         // Arrange
         let uuid = max
 
@@ -335,7 +353,7 @@ fn no_time_tests() -> List(UnitNode) {
         |> be_none()
         |> or_fail_with("Expected None")
       }),
-      it("has no Unix seconds and nanoseconds", fn() {
+      it("has no time in seconds and nanoseconds", fn() {
         // Arrange
         let uuid = max
 
@@ -375,8 +393,8 @@ fn no_time_tests() -> List(UnitNode) {
         |> or_fail_with("Expected None")
       }),
     ]),
-    group("a v3 UUID", [
-      it("has no Unix milliseconds", fn() {
+    group("a name-based UUID using MD5", [
+      it("has no time in milliseconds", fn() {
         // Arrange
         let uuid = v3(namespace_dns, "www.example.com")
 
@@ -389,7 +407,7 @@ fn no_time_tests() -> List(UnitNode) {
         |> be_none()
         |> or_fail_with("Expected None")
       }),
-      it("has no Unix seconds and nanoseconds", fn() {
+      it("has no time in seconds and nanoseconds", fn() {
         // Arrange
         let uuid = v3(namespace_dns, "www.example.com")
 
@@ -429,8 +447,8 @@ fn no_time_tests() -> List(UnitNode) {
         |> or_fail_with("Expected None")
       }),
     ]),
-    group("a v4 UUID", [
-      it("has no Unix milliseconds", fn() {
+    group("a random UUID", [
+      it("has no time in milliseconds", fn() {
         // Arrange
         let uuid = v4()
 
@@ -443,7 +461,7 @@ fn no_time_tests() -> List(UnitNode) {
         |> be_none()
         |> or_fail_with("Expected None")
       }),
-      it("has no Unix seconds and nanoseconds", fn() {
+      it("has no time in seconds and nanoseconds", fn() {
         // Arrange
         let uuid = v4()
 
@@ -483,8 +501,8 @@ fn no_time_tests() -> List(UnitNode) {
         |> or_fail_with("Expected None")
       }),
     ]),
-    group("a version 1 nibble with the variant Ncs", [
-      it("has no Unix milliseconds", fn() {
+    group("a UUID marked version 1 in the old NCS layout", [
+      it("has no time in milliseconds", fn() {
         // Arrange
         let uuid = unwrap(from_bit_array(<<0:48, 1:4, 0:76>>), nil)
 
@@ -497,7 +515,7 @@ fn no_time_tests() -> List(UnitNode) {
         |> be_none()
         |> or_fail_with("Expected None")
       }),
-      it("has no Unix seconds and nanoseconds", fn() {
+      it("has no time in seconds and nanoseconds", fn() {
         // Arrange
         let uuid = unwrap(from_bit_array(<<0:48, 1:4, 0:76>>), nil)
 
@@ -537,8 +555,8 @@ fn no_time_tests() -> List(UnitNode) {
         |> or_fail_with("Expected None")
       }),
     ]),
-    group("a version 6 nibble with the variant Microsoft", [
-      it("has no Unix milliseconds", fn() {
+    group("a UUID marked version 6 in Microsoft's old layout", [
+      it("has no time in milliseconds", fn() {
         // Arrange
         let uuid = unwrap(from_bit_array(<<0:48, 6:4, 0:12, 6:3, 0:61>>), nil)
 
@@ -551,7 +569,7 @@ fn no_time_tests() -> List(UnitNode) {
         |> be_none()
         |> or_fail_with("Expected None")
       }),
-      it("has no Unix seconds and nanoseconds", fn() {
+      it("has no time in seconds and nanoseconds", fn() {
         // Arrange
         let uuid = unwrap(from_bit_array(<<0:48, 6:4, 0:12, 6:3, 0:61>>), nil)
 
@@ -591,8 +609,8 @@ fn no_time_tests() -> List(UnitNode) {
         |> or_fail_with("Expected None")
       }),
     ]),
-    group("a version 7 nibble with the variant Future", [
-      it("has no Unix milliseconds", fn() {
+    group("a UUID marked version 7 in the reserved layout", [
+      it("has no time in milliseconds", fn() {
         // Arrange
         let uuid = unwrap(from_bit_array(<<0:48, 7:4, 0:12, 7:3, 0:61>>), nil)
 
@@ -605,7 +623,7 @@ fn no_time_tests() -> List(UnitNode) {
         |> be_none()
         |> or_fail_with("Expected None")
       }),
-      it("has no Unix seconds and nanoseconds", fn() {
+      it("has no time in seconds and nanoseconds", fn() {
         // Arrange
         let uuid = unwrap(from_bit_array(<<0:48, 7:4, 0:12, 7:3, 0:61>>), nil)
 

@@ -24,18 +24,18 @@ import matchers/survive_byte_round_trip.{survive_byte_round_trip}
 
 pub fn tests() -> TestSuite {
   describe("the type and its bytes", [
-    group("sizes", size_tests()),
-    group("version nibbles", nibble_tests()),
-    group("variants", variant_tests()),
-    group("fixed values", fixed_value_tests()),
-    group("order", order_tests()),
-    group("random round trips", round_trip_tests()),
+    group("sizes a UUID accepts", size_tests()),
+    group("reading the version of a UUID", nibble_tests()),
+    group("reading the layout of a UUID", variant_tests()),
+    group("the nil and max UUIDs", fixed_value_tests()),
+    group("comparing UUIDs", order_tests()),
+    group("random UUIDs made from their bytes", round_trip_tests()),
   ])
 }
 
 fn size_tests() -> List(UnitNode) {
   [
-    it("refuses 0 bits", fn() {
+    it("refuses 0 bits, because a UUID is 128 bits", fn() {
       // Act
       let result = from_bit_array(<<>>)
 
@@ -46,7 +46,7 @@ fn size_tests() -> List(UnitNode) {
       |> be_equal(SizeError(expected_bits: 128, bits: 0))
       |> or_fail_with("Expected SizeError(128, 0)")
     }),
-    it("refuses 120 bits", fn() {
+    it("refuses 120 bits, because a UUID is 128 bits", fn() {
       // Act
       let result = from_bit_array(<<0:size(120)>>)
 
@@ -57,7 +57,7 @@ fn size_tests() -> List(UnitNode) {
       |> be_equal(SizeError(expected_bits: 128, bits: 120))
       |> or_fail_with("Expected SizeError(128, 120)")
     }),
-    it("refuses 136 bits", fn() {
+    it("refuses 136 bits, because a UUID is 128 bits", fn() {
       // Act
       let result = from_bit_array(<<0:size(136)>>)
 
@@ -68,7 +68,7 @@ fn size_tests() -> List(UnitNode) {
       |> be_equal(SizeError(expected_bits: 128, bits: 136))
       |> or_fail_with("Expected SizeError(128, 136)")
     }),
-    it("refuses 127 bits", fn() {
+    it("refuses 127 bits, because a UUID is 128 bits", fn() {
       // Act
       let result = from_bit_array(<<0:size(127)>>)
 
@@ -79,7 +79,7 @@ fn size_tests() -> List(UnitNode) {
       |> be_equal(SizeError(expected_bits: 128, bits: 127))
       |> or_fail_with("Expected SizeError(128, 127)")
     }),
-    it("refuses 129 bits", fn() {
+    it("refuses 129 bits, because a UUID is 128 bits", fn() {
       // Act
       let result = from_bit_array(<<0:size(129)>>)
 
@@ -95,7 +95,7 @@ fn size_tests() -> List(UnitNode) {
 
 fn nibble_tests() -> List(UnitNode) {
   [
-    group("the nibble 0", [
+    group("a UUID marked as version 0", [
       it("is accepted", fn() {
         // Arrange
         let bits = <<0xff:48, 0:4, 0xfff:12, 0:64>>
@@ -110,7 +110,7 @@ fn nibble_tests() -> List(UnitNode) {
         |> be_equal(bits)
         |> or_fail_with("Expected the same bits back")
       }),
-      it("gives Unknown(0)", fn() {
+      it("reports an unknown version, 0", fn() {
         // Arrange
         let uuid = unwrap(from_bit_array(<<0xff:48, 0:4, 0xfff:76>>), nil)
 
@@ -124,7 +124,7 @@ fn nibble_tests() -> List(UnitNode) {
         |> or_fail_with("Expected Unknown(0)")
       }),
     ]),
-    group("the nibble 1", [
+    group("a UUID marked as version 1", [
       it("is accepted", fn() {
         // Arrange
         let bits = <<0xff:48, 1:4, 0xfff:12, 0:64>>
@@ -139,7 +139,7 @@ fn nibble_tests() -> List(UnitNode) {
         |> be_equal(bits)
         |> or_fail_with("Expected the same bits back")
       }),
-      it("gives V1", fn() {
+      it("reports version 1", fn() {
         // Arrange
         let uuid = unwrap(from_bit_array(<<0xff:48, 1:4, 0xfff:76>>), nil)
 
@@ -153,7 +153,7 @@ fn nibble_tests() -> List(UnitNode) {
         |> or_fail_with("Expected V1")
       }),
     ]),
-    group("the nibble 2", [
+    group("a UUID marked as version 2", [
       it("is accepted", fn() {
         // Arrange
         let bits = <<0xff:48, 2:4, 0xfff:12, 0:64>>
@@ -168,7 +168,7 @@ fn nibble_tests() -> List(UnitNode) {
         |> be_equal(bits)
         |> or_fail_with("Expected the same bits back")
       }),
-      it("gives V2", fn() {
+      it("reports version 2", fn() {
         // Arrange
         let uuid = unwrap(from_bit_array(<<0xff:48, 2:4, 0xfff:76>>), nil)
 
@@ -182,7 +182,7 @@ fn nibble_tests() -> List(UnitNode) {
         |> or_fail_with("Expected V2")
       }),
     ]),
-    group("the nibble 3", [
+    group("a UUID marked as version 3", [
       it("is accepted", fn() {
         // Arrange
         let bits = <<0xff:48, 3:4, 0xfff:12, 0:64>>
@@ -197,7 +197,7 @@ fn nibble_tests() -> List(UnitNode) {
         |> be_equal(bits)
         |> or_fail_with("Expected the same bits back")
       }),
-      it("gives V3", fn() {
+      it("reports version 3", fn() {
         // Arrange
         let uuid = unwrap(from_bit_array(<<0xff:48, 3:4, 0xfff:76>>), nil)
 
@@ -211,7 +211,7 @@ fn nibble_tests() -> List(UnitNode) {
         |> or_fail_with("Expected V3")
       }),
     ]),
-    group("the nibble 4", [
+    group("a UUID marked as version 4", [
       it("is accepted", fn() {
         // Arrange
         let bits = <<0xff:48, 4:4, 0xfff:12, 0:64>>
@@ -226,7 +226,7 @@ fn nibble_tests() -> List(UnitNode) {
         |> be_equal(bits)
         |> or_fail_with("Expected the same bits back")
       }),
-      it("gives V4", fn() {
+      it("reports version 4", fn() {
         // Arrange
         let uuid = unwrap(from_bit_array(<<0xff:48, 4:4, 0xfff:76>>), nil)
 
@@ -240,7 +240,7 @@ fn nibble_tests() -> List(UnitNode) {
         |> or_fail_with("Expected V4")
       }),
     ]),
-    group("the nibble 5", [
+    group("a UUID marked as version 5", [
       it("is accepted", fn() {
         // Arrange
         let bits = <<0xff:48, 5:4, 0xfff:12, 0:64>>
@@ -255,7 +255,7 @@ fn nibble_tests() -> List(UnitNode) {
         |> be_equal(bits)
         |> or_fail_with("Expected the same bits back")
       }),
-      it("gives V5", fn() {
+      it("reports version 5", fn() {
         // Arrange
         let uuid = unwrap(from_bit_array(<<0xff:48, 5:4, 0xfff:76>>), nil)
 
@@ -269,7 +269,7 @@ fn nibble_tests() -> List(UnitNode) {
         |> or_fail_with("Expected V5")
       }),
     ]),
-    group("the nibble 6", [
+    group("a UUID marked as version 6", [
       it("is accepted", fn() {
         // Arrange
         let bits = <<0xff:48, 6:4, 0xfff:12, 0:64>>
@@ -284,7 +284,7 @@ fn nibble_tests() -> List(UnitNode) {
         |> be_equal(bits)
         |> or_fail_with("Expected the same bits back")
       }),
-      it("gives V6", fn() {
+      it("reports version 6", fn() {
         // Arrange
         let uuid = unwrap(from_bit_array(<<0xff:48, 6:4, 0xfff:76>>), nil)
 
@@ -298,7 +298,7 @@ fn nibble_tests() -> List(UnitNode) {
         |> or_fail_with("Expected V6")
       }),
     ]),
-    group("the nibble 7", [
+    group("a UUID marked as version 7", [
       it("is accepted", fn() {
         // Arrange
         let bits = <<0xff:48, 7:4, 0xfff:12, 0:64>>
@@ -313,7 +313,7 @@ fn nibble_tests() -> List(UnitNode) {
         |> be_equal(bits)
         |> or_fail_with("Expected the same bits back")
       }),
-      it("gives V7", fn() {
+      it("reports version 7", fn() {
         // Arrange
         let uuid = unwrap(from_bit_array(<<0xff:48, 7:4, 0xfff:76>>), nil)
 
@@ -327,7 +327,7 @@ fn nibble_tests() -> List(UnitNode) {
         |> or_fail_with("Expected V7")
       }),
     ]),
-    group("the nibble 8", [
+    group("a UUID marked as version 8", [
       it("is accepted", fn() {
         // Arrange
         let bits = <<0xff:48, 8:4, 0xfff:12, 0:64>>
@@ -342,7 +342,7 @@ fn nibble_tests() -> List(UnitNode) {
         |> be_equal(bits)
         |> or_fail_with("Expected the same bits back")
       }),
-      it("gives V8", fn() {
+      it("reports version 8", fn() {
         // Arrange
         let uuid = unwrap(from_bit_array(<<0xff:48, 8:4, 0xfff:76>>), nil)
 
@@ -356,7 +356,7 @@ fn nibble_tests() -> List(UnitNode) {
         |> or_fail_with("Expected V8")
       }),
     ]),
-    group("the nibble 9", [
+    group("a UUID marked as version 9", [
       it("is accepted", fn() {
         // Arrange
         let bits = <<0xff:48, 9:4, 0xfff:12, 0:64>>
@@ -371,7 +371,7 @@ fn nibble_tests() -> List(UnitNode) {
         |> be_equal(bits)
         |> or_fail_with("Expected the same bits back")
       }),
-      it("gives Unknown(9)", fn() {
+      it("reports an unknown version, 9", fn() {
         // Arrange
         let uuid = unwrap(from_bit_array(<<0xff:48, 9:4, 0xfff:76>>), nil)
 
@@ -385,7 +385,7 @@ fn nibble_tests() -> List(UnitNode) {
         |> or_fail_with("Expected Unknown(9)")
       }),
     ]),
-    group("the nibble 10", [
+    group("a UUID marked as version 10", [
       it("is accepted", fn() {
         // Arrange
         let bits = <<0xff:48, 10:4, 0xfff:12, 0:64>>
@@ -400,7 +400,7 @@ fn nibble_tests() -> List(UnitNode) {
         |> be_equal(bits)
         |> or_fail_with("Expected the same bits back")
       }),
-      it("gives Unknown(10)", fn() {
+      it("reports an unknown version, 10", fn() {
         // Arrange
         let uuid = unwrap(from_bit_array(<<0xff:48, 10:4, 0xfff:76>>), nil)
 
@@ -414,7 +414,7 @@ fn nibble_tests() -> List(UnitNode) {
         |> or_fail_with("Expected Unknown(10)")
       }),
     ]),
-    group("the nibble 11", [
+    group("a UUID marked as version 11", [
       it("is accepted", fn() {
         // Arrange
         let bits = <<0xff:48, 11:4, 0xfff:12, 0:64>>
@@ -429,7 +429,7 @@ fn nibble_tests() -> List(UnitNode) {
         |> be_equal(bits)
         |> or_fail_with("Expected the same bits back")
       }),
-      it("gives Unknown(11)", fn() {
+      it("reports an unknown version, 11", fn() {
         // Arrange
         let uuid = unwrap(from_bit_array(<<0xff:48, 11:4, 0xfff:76>>), nil)
 
@@ -443,7 +443,7 @@ fn nibble_tests() -> List(UnitNode) {
         |> or_fail_with("Expected Unknown(11)")
       }),
     ]),
-    group("the nibble 12", [
+    group("a UUID marked as version 12", [
       it("is accepted", fn() {
         // Arrange
         let bits = <<0xff:48, 12:4, 0xfff:12, 0:64>>
@@ -458,7 +458,7 @@ fn nibble_tests() -> List(UnitNode) {
         |> be_equal(bits)
         |> or_fail_with("Expected the same bits back")
       }),
-      it("gives Unknown(12)", fn() {
+      it("reports an unknown version, 12", fn() {
         // Arrange
         let uuid = unwrap(from_bit_array(<<0xff:48, 12:4, 0xfff:76>>), nil)
 
@@ -472,7 +472,7 @@ fn nibble_tests() -> List(UnitNode) {
         |> or_fail_with("Expected Unknown(12)")
       }),
     ]),
-    group("the nibble 13", [
+    group("a UUID marked as version 13", [
       it("is accepted", fn() {
         // Arrange
         let bits = <<0xff:48, 13:4, 0xfff:12, 0:64>>
@@ -487,7 +487,7 @@ fn nibble_tests() -> List(UnitNode) {
         |> be_equal(bits)
         |> or_fail_with("Expected the same bits back")
       }),
-      it("gives Unknown(13)", fn() {
+      it("reports an unknown version, 13", fn() {
         // Arrange
         let uuid = unwrap(from_bit_array(<<0xff:48, 13:4, 0xfff:76>>), nil)
 
@@ -501,7 +501,7 @@ fn nibble_tests() -> List(UnitNode) {
         |> or_fail_with("Expected Unknown(13)")
       }),
     ]),
-    group("the nibble 14", [
+    group("a UUID marked as version 14", [
       it("is accepted", fn() {
         // Arrange
         let bits = <<0xff:48, 14:4, 0xfff:12, 0:64>>
@@ -516,7 +516,7 @@ fn nibble_tests() -> List(UnitNode) {
         |> be_equal(bits)
         |> or_fail_with("Expected the same bits back")
       }),
-      it("gives Unknown(14)", fn() {
+      it("reports an unknown version, 14", fn() {
         // Arrange
         let uuid = unwrap(from_bit_array(<<0xff:48, 14:4, 0xfff:76>>), nil)
 
@@ -530,7 +530,7 @@ fn nibble_tests() -> List(UnitNode) {
         |> or_fail_with("Expected Unknown(14)")
       }),
     ]),
-    group("the nibble 15", [
+    group("a UUID marked as version 15", [
       it("is accepted", fn() {
         // Arrange
         let bits = <<0xff:48, 15:4, 0xfff:12, 0:64>>
@@ -545,7 +545,7 @@ fn nibble_tests() -> List(UnitNode) {
         |> be_equal(bits)
         |> or_fail_with("Expected the same bits back")
       }),
-      it("gives Unknown(15)", fn() {
+      it("reports an unknown version, 15", fn() {
         // Arrange
         let uuid = unwrap(from_bit_array(<<0xff:48, 15:4, 0xfff:76>>), nil)
 
@@ -564,7 +564,7 @@ fn nibble_tests() -> List(UnitNode) {
 
 fn variant_tests() -> List(UnitNode) {
   [
-    it("the bits 0 give Ncs", fn() {
+    it("reports a UUID with layout marker 0 in the old NCS layout", fn() {
       // Arrange
       let uuid = unwrap(from_bit_array(<<0:64, 0:3, 0:61>>), max)
 
@@ -577,7 +577,7 @@ fn variant_tests() -> List(UnitNode) {
       |> be_equal(Ncs)
       |> or_fail_with("Expected Ncs")
     }),
-    it("the bits 1 give Ncs", fn() {
+    it("reports a UUID with layout marker 1 in the old NCS layout", fn() {
       // Arrange
       let uuid = unwrap(from_bit_array(<<0:64, 1:3, 0:61>>), max)
 
@@ -590,7 +590,7 @@ fn variant_tests() -> List(UnitNode) {
       |> be_equal(Ncs)
       |> or_fail_with("Expected Ncs")
     }),
-    it("the bits 10 give Ncs", fn() {
+    it("reports a UUID with layout marker 2 in the old NCS layout", fn() {
       // Arrange
       let uuid = unwrap(from_bit_array(<<0:64, 2:3, 0:61>>), max)
 
@@ -603,7 +603,7 @@ fn variant_tests() -> List(UnitNode) {
       |> be_equal(Ncs)
       |> or_fail_with("Expected Ncs")
     }),
-    it("the bits 11 give Ncs", fn() {
+    it("reports a UUID with layout marker 3 in the old NCS layout", fn() {
       // Arrange
       let uuid = unwrap(from_bit_array(<<0:64, 3:3, 0:61>>), max)
 
@@ -616,7 +616,7 @@ fn variant_tests() -> List(UnitNode) {
       |> be_equal(Ncs)
       |> or_fail_with("Expected Ncs")
     }),
-    it("the bits 100 give Rfc", fn() {
+    it("reports a UUID with layout marker 4 in the standard layout", fn() {
       // Arrange
       let uuid = unwrap(from_bit_array(<<0:64, 4:3, 0:61>>), max)
 
@@ -629,7 +629,7 @@ fn variant_tests() -> List(UnitNode) {
       |> be_equal(Rfc)
       |> or_fail_with("Expected Rfc")
     }),
-    it("the bits 101 give Rfc", fn() {
+    it("reports a UUID with layout marker 5 in the standard layout", fn() {
       // Arrange
       let uuid = unwrap(from_bit_array(<<0:64, 5:3, 0:61>>), max)
 
@@ -642,7 +642,7 @@ fn variant_tests() -> List(UnitNode) {
       |> be_equal(Rfc)
       |> or_fail_with("Expected Rfc")
     }),
-    it("the bits 110 give Microsoft", fn() {
+    it("reports a UUID in Microsoft's old layout", fn() {
       // Arrange
       let uuid = unwrap(from_bit_array(<<0:64, 6:3, 0:61>>), max)
 
@@ -655,7 +655,7 @@ fn variant_tests() -> List(UnitNode) {
       |> be_equal(Microsoft)
       |> or_fail_with("Expected Microsoft")
     }),
-    it("the bits 111 give Future", fn() {
+    it("reports a UUID in the reserved layout", fn() {
       // Arrange
       let uuid = unwrap(from_bit_array(<<0:64, 7:3, 0:61>>), max)
 
@@ -673,7 +673,7 @@ fn variant_tests() -> List(UnitNode) {
 
 fn fixed_value_tests() -> List(UnitNode) {
   [
-    it("nil is nil", fn() {
+    it("recognises the nil UUID as nil", fn() {
       // Act
       let found = is_nil(nil)
 
@@ -683,7 +683,7 @@ fn fixed_value_tests() -> List(UnitNode) {
       |> be_true()
       |> or_fail_with("Expected True")
     }),
-    it("max is not nil", fn() {
+    it("does not take the max UUID for the nil UUID", fn() {
       // Act
       let found = is_nil(max)
 
@@ -693,7 +693,7 @@ fn fixed_value_tests() -> List(UnitNode) {
       |> be_false()
       |> or_fail_with("Expected False")
     }),
-    it("max is max", fn() {
+    it("recognises the max UUID as max", fn() {
       // Act
       let found = is_max(max)
 
@@ -703,7 +703,7 @@ fn fixed_value_tests() -> List(UnitNode) {
       |> be_true()
       |> or_fail_with("Expected True")
     }),
-    it("nil is not max", fn() {
+    it("does not take the nil UUID for the max UUID", fn() {
       // Act
       let found = is_max(nil)
 
@@ -713,7 +713,7 @@ fn fixed_value_tests() -> List(UnitNode) {
       |> be_false()
       |> or_fail_with("Expected False")
     }),
-    it("a random UUID is neither nil nor max", fn() {
+    it("does not take a random UUID for the nil or max UUID", fn() {
       // Arrange
       let uuid = v4()
 
@@ -731,21 +731,21 @@ fn fixed_value_tests() -> List(UnitNode) {
 
 fn order_tests() -> List(UnitNode) {
   [
-    it("nil sorts before max", fn() {
+    it("sorts the nil UUID before the max UUID", fn() {
       // Act
       let found = dream_uuid.compare(nil, max)
 
       // Assert
       found |> should |> be_equal(Lt) |> or_fail_with("Expected Lt")
     }),
-    it("max sorts after nil", fn() {
+    it("sorts the max UUID after the nil UUID", fn() {
       // Act
       let found = dream_uuid.compare(max, nil)
 
       // Assert
       found |> should |> be_equal(Gt) |> or_fail_with("Expected Gt")
     }),
-    it("a UUID is equal to itself", fn() {
+    it("treats a UUID as equal to itself", fn() {
       // Arrange
       let uuid = v4()
 
@@ -755,7 +755,7 @@ fn order_tests() -> List(UnitNode) {
       // Assert
       found |> should |> be_equal(Eq) |> or_fail_with("Expected Eq")
     }),
-    it("the last byte decides when the others are the same", fn() {
+    it("decides by the last byte when all the others are the same", fn() {
       // Arrange
       let a = unwrap(from_bit_array(<<0xff:120, 1:8>>), max)
       let b = unwrap(from_bit_array(<<0xff:120, 2:8>>), nil)
@@ -766,7 +766,7 @@ fn order_tests() -> List(UnitNode) {
       // Assert
       found |> should |> be_equal(Lt) |> or_fail_with("Expected Lt")
     }),
-    it("random pairs sort as their bytes do", fn() {
+    it("sorts UUIDs in the same order as their bytes", fn() {
       // Arrange
       let seed = new_seed()
       println("seed for compare: " <> to_string(seed))
@@ -779,29 +779,32 @@ fn order_tests() -> List(UnitNode) {
       |> sort_as_bytes()
       |> or_fail_with("Expected each pair to sort as its bytes do")
     }),
-    it("equal agrees with compare for random pairs and for each value", fn() {
-      // Arrange
-      let seed = new_seed()
-      println("seed for equal: " <> to_string(seed))
-      let blocks = random_blocks(seed, 2000)
-      let pairs =
-        append(
-          zip(take(blocks, 1000), drop(blocks, 1000)),
-          zip(take(blocks, 1000), take(blocks, 1000)),
-        )
+    it(
+      "says two UUIDs are equal exactly when comparing them says so, for random pairs and for a UUID with itself",
+      fn() {
+        // Arrange
+        let seed = new_seed()
+        println("seed for equal: " <> to_string(seed))
+        let blocks = random_blocks(seed, 2000)
+        let pairs =
+          append(
+            zip(take(blocks, 1000), drop(blocks, 1000)),
+            zip(take(blocks, 1000), take(blocks, 1000)),
+          )
 
-      // Assert
-      pairs
-      |> should
-      |> agree_on_equality()
-      |> or_fail_with("Expected equal to agree with compare")
-    }),
+        // Assert
+        pairs
+        |> should
+        |> agree_on_equality()
+        |> or_fail_with("Expected equal to agree with compare")
+      },
+    ),
   ]
 }
 
 fn round_trip_tests() -> List(UnitNode) {
   [
-    it("10,000 random values come back from their bytes", fn() {
+    it("gives back 10,000 random UUIDs from their bytes", fn() {
       // Arrange
       let seed = new_seed()
       println("seed for bytes: " <> to_string(seed))

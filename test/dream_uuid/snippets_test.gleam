@@ -26,11 +26,11 @@ import snippets/quick_start.{new_id, read_id}
 import youid/uuid as youid
 
 pub fn tests() -> TestSuite {
-  describe("the code of the docs", [
-    group("quick_start.gleam", quick_start_tests()),
-    group("parse_error.gleam", parse_error_tests()),
-    group("name_based.gleam", [
-      it("gives the v5 UUID of the URL", fn() {
+  describe("the examples in the guide", [
+    group("the quick start in the guide", quick_start_tests()),
+    group("the reading errors example in the guide", parse_error_tests()),
+    group("the name-based example in the guide", [
+      it("makes the name-based UUID using SHA-1 of a web address", fn() {
         // Act
         let text = dream_uuid.to_string(id_of_url("https://www.example.com/"))
 
@@ -41,8 +41,8 @@ pub fn tests() -> TestSuite {
         |> or_fail_with("Expected 3d3ed9d2-aa3d-5fa6-90e8-ed662e90f559")
       }),
     ]),
-    group("from_fields.gleam", [
-      it("gives the A.6 vector", fn() {
+    group("the building from fields example in the guide", [
+      it("builds the time-ordered UUID of RFC 9562", fn() {
         // Act
         let text = rfc_v7() |> result.map(dream_uuid.to_string)
 
@@ -54,14 +54,14 @@ pub fn tests() -> TestSuite {
         |> or_fail_with("Expected Ok(\"017f22e2-79b0-7cc3-98c4-dc0c0c07398f\")")
       }),
     ]),
-    group("created_at.gleam", created_at_tests()),
-    group("youid_interop.gleam", youid_tests()),
+    group("the creation time example in the guide", created_at_tests()),
+    group("the youid example in the guide", youid_tests()),
   ])
 }
 
 fn quick_start_tests() -> List(UnitNode) {
   [
-    it("new_id gives the text of a v7 UUID", fn() {
+    it("the guide's new_id example makes a time-ordered UUID", fn() {
       // Act
       let found = new_id() |> from_string |> result.map(version)
 
@@ -72,7 +72,7 @@ fn quick_start_tests() -> List(UnitNode) {
       |> be_equal(V7)
       |> or_fail_with("Expected Ok(V7)")
     }),
-    it("read_id reads uppercase text", fn() {
+    it("the guide's read_id example reads a UUID written in capitals", fn() {
       // Act
       let found =
         read_id("6BA7B810-9DAD-11D1-80B4-00C04FD430C8")
@@ -85,7 +85,7 @@ fn quick_start_tests() -> List(UnitNode) {
       |> be_equal("6ba7b810-9dad-11d1-80b4-00c04fd430c8")
       |> or_fail_with("Expected the DNS namespace")
     }),
-    it("read_id refuses braces", fn() {
+    it("the guide's read_id example refuses a UUID in braces", fn() {
       // Act
       let found = read_id("{6ba7b810-9dad-11d1-80b4-00c04fd430c8}")
 
@@ -101,7 +101,7 @@ fn quick_start_tests() -> List(UnitNode) {
 
 fn parse_error_tests() -> List(UnitNode) {
   [
-    it("explains a UUID has 36 characters, and this text has 10", fn() {
+    it("explains that a UUID has 36 characters when the text has 10", fn() {
       // Act
       let text = explain(WrongLength(10))
 
@@ -111,7 +111,7 @@ fn parse_error_tests() -> List(UnitNode) {
       |> be_equal("a UUID has 36 characters, and this text has 10")
       |> or_fail_with("Expected a UUID has 36 characters, and this text has 10")
     }),
-    it("explains the character Z at position 35 is not permitted", fn() {
+    it("explains that the character Z at position 35 is not permitted", fn() {
       // Act
       let text = explain(InvalidCharacter(35, "Z"))
 
@@ -123,7 +123,7 @@ fn parse_error_tests() -> List(UnitNode) {
         "Expected the character Z at position 35 is not permitted",
       )
     }),
-    it("explains a URN starts with urn:uuid:", fn() {
+    it("explains that a URN starts with urn:uuid:", fn() {
       // Act
       let text = explain(MissingUrnPrefix)
 
@@ -138,7 +138,7 @@ fn parse_error_tests() -> List(UnitNode) {
 
 fn created_at_tests() -> List(UnitNode) {
   [
-    it("gives the time of the A.6 vector", fn() {
+    it("gives the creation time of the time-ordered UUID of RFC 9562", fn() {
       // Arrange
       let uuid = unwrap(rfc_v7(), nil)
 
@@ -152,7 +152,7 @@ fn created_at_tests() -> List(UnitNode) {
       |> be_equal(from_unix_seconds(1_645_557_742))
       |> or_fail_with("Expected 2022-02-22T19:22:22Z")
     }),
-    it("gives None for the nil UUID", fn() {
+    it("gives no creation time for the nil UUID", fn() {
       // Act
       let found = created_at(nil)
 
@@ -165,38 +165,44 @@ fn created_at_tests() -> List(UnitNode) {
 fn youid_tests() -> List(UnitNode) {
   let timestamp = <<0x1EC9414:28, 0xC232AB00:32>>
   [
-    it("1,000 random values, nil, max, v6 and v8 keep their bytes", fn() {
-      // Arrange
-      let seed = new_seed()
-      println("seed for youid: " <> int.to_string(seed))
-      let random_uuids = random_uuids(seed, 1000)
-      let uuids = [
-        nil,
-        max,
-        unwrap(v6_from(timestamp, 0x33C8, 0x9F6BDECED846), nil),
-        unwrap(
-          v8(<<0x2489E9AD:32, 0x2EE20E00:32, 0x0EC932D5:32, 0xF69181C0:32>>),
+    it(
+      "keeps the bytes of 1,000 random UUIDs and of the nil, max, version 6 and custom UUIDs when passed through youid",
+      fn() {
+        // Arrange
+        let seed = new_seed()
+        println("seed for youid: " <> int.to_string(seed))
+        let random_uuids = random_uuids(seed, 1000)
+        let uuids = [
           nil,
-        ),
-        unwrap(v1_from(timestamp, 0x33C8, 0x9F6BDECED846), nil),
-        ..random_uuids
-      ]
+          max,
+          unwrap(v6_from(timestamp, 0x33C8, 0x9F6BDECED846), nil),
+          unwrap(
+            v8(<<0x2489E9AD:32, 0x2EE20E00:32, 0x0EC932D5:32, 0xF69181C0:32>>),
+            nil,
+          ),
+          unwrap(v1_from(timestamp, 0x33C8, 0x9F6BDECED846), nil),
+          ..random_uuids
+        ]
 
-      // Assert
-      uuids
-      |> should
-      |> survive_youid_round_trip()
-      |> or_fail_with("Expected each UUID back through youid")
-    }),
-    it("youid v1, v4 and v7 keep their text", fn() {
-      // Arrange
-      let uuids = [youid.v1(), youid.v4(), youid.v7()]
+        // Assert
+        uuids
+        |> should
+        |> survive_youid_round_trip()
+        |> or_fail_with("Expected each UUID back through youid")
+      },
+    ),
+    it(
+      "keeps the text of version 1, random and time-ordered UUIDs made by youid",
+      fn() {
+        // Arrange
+        let uuids = [youid.v1(), youid.v4(), youid.v7()]
 
-      // Assert
-      uuids
-      |> should
-      |> keep_youid_text()
-      |> or_fail_with("Expected each youid UUID to keep its text")
-    }),
+        // Assert
+        uuids
+        |> should
+        |> keep_youid_text()
+        |> or_fail_with("Expected each youid UUID to keep its text")
+      },
+    ),
   ]
 }
