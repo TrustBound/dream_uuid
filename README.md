@@ -20,7 +20,7 @@
 
 # dream_uuid
 
-dream_uuid makes, reads and prints UUIDs for each version of RFC 9562, on Erlang and on JavaScript. Each 128-bit value is a valid `Uuid`: the nil UUID, the max UUID, v6, v8 and the versions that the RFC does not define go in and come out with the same bits. A PostgreSQL `uuid` column can hold each of them, so a database driver can read each of them.
+dream_uuid is a UUID library for Gleam, on Erlang and on JavaScript. It makes, reads and prints UUIDs of every version in RFC 9562, and reads the time, the clock sequence and the node back out of the versions that hold them. It accepts every UUID, including the nil and max UUIDs and versions the standard does not define, so your app can read any ID it is given.
 
 dream_uuid depends only on the Gleam standard library.
 
@@ -102,7 +102,9 @@ dream_uuid runs on Erlang and on JavaScript. The tests use dream_test, which run
 
 ## About Dream
 
-dream_uuid is part of [Dream](https://github.com/TrustBound/dream), a web toolkit for Gleam. It is built with the same quality standards as Dream.
+[Dream](https://github.com/TrustBound/dream) is a collection of Gleam packages for building production web applications. Each package implements its standards completely, shares the same naming and style as the others, and is fully tested. TrustBound builds Dream for its own production systems and shares it in the hope that it helps yours.
+
+dream_uuid works on its own. You don't need the rest of Dream to use it.
 
 ## Contributing
 
