@@ -18,33 +18,57 @@
 
 <br />
 
-# dream_uuid
+## What is Dream UUID?
 
-dream_uuid is a UUID library for Gleam, on Erlang and on JavaScript. It makes, reads and prints UUIDs of every version in RFC 9562, and reads the time, the clock sequence and the node back out of the versions that hold them. It accepts every UUID, including the nil and max UUIDs and versions the standard does not define, so your app can read any ID it is given.
-
-dream_uuid depends only on the Gleam standard library.
+Dream UUID gives your app UUIDs it can count on. New ones sort in the order you made them, so your tables stay fast and your records stay in order. It accepts every valid UUID it's handed, including the rare kinds other systems sometimes produce, and gives it back exactly as it came. And it runs the same on the server and in the browser.
 
 ## Features
 
-- ✅ v1, v3, v4, v5, v6, v7 and v8, and the four namespaces of the RFC
-- ✅ v7 in strict order for all processes of a BEAM node, with no process to start (method 3 of RFC 9562 section 6.2)
-- ✅ Each 16-byte value is a valid `Uuid`. `from_bit_array` examines only the size
-- ✅ The canonical text form in any case, and the URN form, with exact parse errors
-- ✅ The version, the variant, the time, the clock sequence and the node of a UUID
-- ✅ Erlang and JavaScript. No value above 2^53 is ever a JavaScript number
-- ✅ No dependencies other than `gleam_stdlib`
+### Make IDs
 
-## Installation
+Every version in the standard, with the right one a call away. [Read more](https://github.com/TrustBound/dream_uuid/blob/main/docs/guides/using-dream-uuid.md#which-version-to-use).
 
-```sh
-gleam add dream_uuid
-```
+| Feature                   | What you get                                                                  |
+| ------------------------- | ----------------------------------------------------------------------------- |
+| 🕒 **Time-ordered IDs**   | v7 IDs that sort in the order you made them, across every process on the node |
+| 🎲 **Random IDs**         | v4 from the system's secure random source                                     |
+| 🏷️ **Same name, same ID** | v3 and v5, with the four standard namespaces built in                         |
+| 🧩 **Your own layout**    | v8 for custom bits, and v1 and v6 for systems that still use them             |
 
-## Quick Start
+### Read and print IDs
 
-Make a v7 ID, and read an ID from text:
+Text in any case, the URN form, and errors that say what's wrong. [Read more](https://github.com/TrustBound/dream_uuid/blob/main/docs/guides/using-dream-uuid.md#parse-and-print).
 
-### Make an ID and read one <a href="https://github.com/TrustBound/dream_uuid/blob/1.0.0/test/snippets/quick_start.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a> <a href="https://github.com/TrustBound/dream_uuid/blob/1.0.0/docs/guides/using-dream-uuid.md#make-an-id-and-read-one-"><img align="right" alt="Guide: Using dream_uuid" title="Guide: Using dream_uuid" src="https://img.shields.io/badge/%F0%9F%93%96_read-guide-blue.svg?style=flat-square"></a>
+| Feature             | What you get                                                           |
+| ------------------- | ---------------------------------------------------------------------- |
+| 🔤 **Any case**     | Reads uppercase, lowercase and mixed text, and prints lowercase        |
+| 🔗 **URN form**     | Reads and prints `urn:uuid:` text                                      |
+| 🧭 **Exact errors** | A parse error names the wrong length, or the character and where it is |
+| 💾 **Every UUID**   | Any 16 bytes are a UUID, and they come back unchanged                  |
+
+### Look inside an ID
+
+The fields the standard defines, read straight from the bits. [Read more](https://github.com/TrustBound/dream_uuid/blob/main/docs/guides/using-dream-uuid.md#read-the-fields).
+
+| Feature                   | What you get                                                    |
+| ------------------------- | --------------------------------------------------------------- |
+| ⏱️ **When it was made**   | The time of v1, v6 and v7 IDs, ready for `gleam/time`           |
+| 🔍 **Version and layout** | The version and the variant of any UUID                         |
+| 🛠️ **Built from fields**  | Make a UUID from its time, clock sequence, node or random parts |
+
+### Runs anywhere
+
+The same API wherever Gleam runs. [Read more](https://github.com/TrustBound/dream_uuid/blob/main/docs/guides/using-dream-uuid.md#erlang-and-javascript).
+
+| Feature                      | What you get                                              |
+| ---------------------------- | --------------------------------------------------------- |
+| 🌐 **Erlang and JavaScript** | The same API on the BEAM, Node.js, Deno, Bun and browsers |
+| 🤝 **Works with youid**      | Convert to and from youid's `Uuid` without losing a bit   |
+| 📦 **No dependencies**       | The Gleam standard library and nothing else               |
+
+## A Quick Example
+
+### Make an ID and read one <a href="https://github.com/TrustBound/dream_uuid/blob/1.0.0/test/snippets/quick_start.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a> <a href="https://github.com/TrustBound/dream_uuid/blob/1.0.0/docs/guides/using-dream-uuid.md#make-an-id-and-read-one-"><img align="right" alt="Guide: Using Dream UUID" title="Guide: Using Dream UUID" src="https://img.shields.io/badge/%F0%9F%93%96_read-guide-blue.svg?style=flat-square"></a>
 
 ```gleam
 import dream_uuid.{type ParseError, type Uuid, from_string, to_string, v7}
@@ -60,51 +84,30 @@ pub fn read_id(text: String) -> Result(Uuid, ParseError) {
 }
 ```
 
-A parse error tells what is wrong with the text:
+**Run this:** `new_id()` → a lowercase v7 ID such as `"019378a2-5c1e-7d3b-9f20-4a6e8c1b2d3f"`, and the next call sorts after it.
 
-### Explain a parse error <a href="https://github.com/TrustBound/dream_uuid/blob/1.0.0/test/snippets/parse_error.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a> <a href="https://github.com/TrustBound/dream_uuid/blob/1.0.0/docs/guides/using-dream-uuid.md#explain-a-parse-error-"><img align="right" alt="Guide: Using dream_uuid" title="Guide: Using dream_uuid" src="https://img.shields.io/badge/%F0%9F%93%96_read-guide-blue.svg?style=flat-square"></a>
+## Installation
 
-```gleam
-import dream_uuid.{
-  type ParseError, InvalidCharacter, MissingUrnPrefix, WrongLength,
-}
-import gleam/int.{to_string}
-
-/// A message for a developer about text that is not a UUID.
-pub fn explain(error: ParseError) -> String {
-  case error {
-    WrongLength(length:) ->
-      "a UUID has 36 characters, and this text has " <> to_string(length)
-    InvalidCharacter(position:, character:) ->
-      "the character "
-      <> character
-      <> " at position "
-      <> to_string(position)
-      <> " is not permitted"
-    MissingUrnPrefix -> "a URN starts with urn:uuid:"
-  }
-}
+```sh
+gleam add dream_uuid
 ```
 
 ## Guides
 
-- [Using dream_uuid](https://github.com/TrustBound/dream_uuid/blob/main/docs/guides/using-dream-uuid.md): which version to use, the text forms, the fixed values, the fields, how v7 keeps its order, `gleam/time`, youid and PostgreSQL
-
-## Erlang and JavaScript
-
-dream_uuid runs on Erlang and on JavaScript. The tests use dream_test, which runs on the Erlang target only for now, so the tests run on the BEAM only. Line coverage is measured on the BEAM only. CI compiles the package for JavaScript. When dream_test supports JavaScript, the same tests also run on JavaScript.
+- [Using Dream UUID](https://github.com/TrustBound/dream_uuid/blob/main/docs/guides/using-dream-uuid.md): which version to use, the text forms, the fields, how v7 keeps its order, `gleam/time`, youid and PostgreSQL
 
 ## Requirements
 
 - Gleam 1.19.2 or newer.
-- On Erlang, the `crypto` application. dream_uuid lists it in `extra_applications`.
+- On Erlang, the `crypto` application, which Dream UUID lists in `extra_applications`.
 - On JavaScript, `globalThis.crypto.getRandomValues`: Node.js 19 or newer, Deno, Bun or a browser.
+- The tests run on the BEAM, because Dream Test runs on Erlang only for now. CI also compiles the package for JavaScript.
 
 ## About Dream
 
 [Dream](https://github.com/TrustBound/dream) is a collection of Gleam packages for building production web applications. Each package implements its standards completely, shares the same naming and style as the others, and is fully tested. TrustBound builds Dream for its own production systems and shares it in the hope that it helps yours.
 
-dream_uuid works on its own. You don't need the rest of Dream to use it.
+Dream UUID works on its own. You don't need the rest of Dream to use it.
 
 ## Contributing
 
