@@ -1,6 +1,6 @@
 # dream_uuid 1.0.0 Release Notes
 
-**Release Date:** Unreleased
+**Release Date:** 2026-11-28
 
 This is the first release of dream_uuid, the UUID package of the Dream packages. It covers all of RFC 9562 on Erlang and on JavaScript, and each 128-bit value is a valid `Uuid`.
 
