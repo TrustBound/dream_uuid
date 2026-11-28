@@ -1,7 +1,7 @@
 //// The time fields: milliseconds, seconds and nanoseconds, the clock
 //// sequence and the node, and `None` for each UUID that has no time.
 
-import dream_test/matchers.{be_equal, or_fail_with, should}
+import dream_test/matchers.{be_equal, be_none, be_some, or_fail_with, should}
 import dream_test/suite.{type TestSuite}
 import dream_test/unit.{type UnitNode, describe, group, it}
 import dream_uuid.{
@@ -9,7 +9,6 @@ import dream_uuid.{
   unix_milliseconds, unix_seconds_and_nanoseconds, v1_from, v3, v4, v6_from,
   v7_from,
 }
-import gleam/option.{None, Some}
 import gleam/result.{unwrap}
 
 /// The count of 100 ns steps from 1582-10-15 to 1970-01-01.
@@ -41,7 +40,8 @@ fn milliseconds_tests() -> List(UnitNode) {
       // Assert
       found
       |> should
-      |> be_equal(Some(-12_219_292_800_000))
+      |> be_some()
+      |> be_equal(-12_219_292_800_000)
       |> or_fail_with("Expected Some(-12219292800000)")
     }),
     it("v6 at 1582-10-15 gives Some(-12219292800000)", fn() {
@@ -54,7 +54,8 @@ fn milliseconds_tests() -> List(UnitNode) {
       // Assert
       found
       |> should
-      |> be_equal(Some(-12_219_292_800_000))
+      |> be_some()
+      |> be_equal(-12_219_292_800_000)
       |> or_fail_with("Expected Some(-12219292800000)")
     }),
     it("v1 at the Unix epoch gives Some(0)", fn() {
@@ -67,7 +68,8 @@ fn milliseconds_tests() -> List(UnitNode) {
       // Assert
       found
       |> should
-      |> be_equal(Some(0))
+      |> be_some()
+      |> be_equal(0)
       |> or_fail_with("Expected Some(0)")
     }),
     it("v1 one step before the Unix epoch gives Some(-1)", fn() {
@@ -80,7 +82,8 @@ fn milliseconds_tests() -> List(UnitNode) {
       // Assert
       found
       |> should
-      |> be_equal(Some(-1))
+      |> be_some()
+      |> be_equal(-1)
       |> or_fail_with("Expected Some(-1)")
     }),
     it("v6 one step after the Unix epoch gives Some(0)", fn() {
@@ -93,7 +96,8 @@ fn milliseconds_tests() -> List(UnitNode) {
       // Assert
       found
       |> should
-      |> be_equal(Some(0))
+      |> be_some()
+      |> be_equal(0)
       |> or_fail_with("Expected Some(0)")
     }),
     it("v1 at the last step of 60 bits gives Some(103072857660684)", fn() {
@@ -106,7 +110,8 @@ fn milliseconds_tests() -> List(UnitNode) {
       // Assert
       found
       |> should
-      |> be_equal(Some(103_072_857_660_684))
+      |> be_some()
+      |> be_equal(103_072_857_660_684)
       |> or_fail_with("Expected Some(103072857660684)")
     }),
     it("v7 at 0 gives Some(0)", fn() {
@@ -119,7 +124,8 @@ fn milliseconds_tests() -> List(UnitNode) {
       // Assert
       found
       |> should
-      |> be_equal(Some(0))
+      |> be_some()
+      |> be_equal(0)
       |> or_fail_with("Expected Some(0)")
     }),
     it("v7 at 1645557742123 gives Some(1645557742123)", fn() {
@@ -132,7 +138,8 @@ fn milliseconds_tests() -> List(UnitNode) {
       // Assert
       found
       |> should
-      |> be_equal(Some(1_645_557_742_123))
+      |> be_some()
+      |> be_equal(1_645_557_742_123)
       |> or_fail_with("Expected Some(1645557742123)")
     }),
   ]
@@ -150,7 +157,8 @@ fn seconds_tests() -> List(UnitNode) {
       // Assert
       found
       |> should
-      |> be_equal(Some(#(-12_219_292_800, 0)))
+      |> be_some()
+      |> be_equal(#(-12_219_292_800, 0))
       |> or_fail_with("Expected Some(#(-12219292800, 0))")
     }),
     it("v1 at the Unix epoch gives Some(#(0, 0))", fn() {
@@ -163,7 +171,8 @@ fn seconds_tests() -> List(UnitNode) {
       // Assert
       found
       |> should
-      |> be_equal(Some(#(0, 0)))
+      |> be_some()
+      |> be_equal(#(0, 0))
       |> or_fail_with("Expected Some(#(0, 0))")
     }),
     it("v1 one step before the Unix epoch gives Some(#(-1, 999999900))", fn() {
@@ -176,7 +185,8 @@ fn seconds_tests() -> List(UnitNode) {
       // Assert
       found
       |> should
-      |> be_equal(Some(#(-1, 999_999_900)))
+      |> be_some()
+      |> be_equal(#(-1, 999_999_900))
       |> or_fail_with("Expected Some(#(-1, 999999900))")
     }),
     it("v6 one step after the Unix epoch gives Some(#(0, 100))", fn() {
@@ -189,7 +199,8 @@ fn seconds_tests() -> List(UnitNode) {
       // Assert
       found
       |> should
-      |> be_equal(Some(#(0, 100)))
+      |> be_some()
+      |> be_equal(#(0, 100))
       |> or_fail_with("Expected Some(#(0, 100))")
     }),
     it(
@@ -204,7 +215,8 @@ fn seconds_tests() -> List(UnitNode) {
         // Assert
         found
         |> should
-        |> be_equal(Some(#(103_072_857_660, 684_697_500)))
+        |> be_some()
+        |> be_equal(#(103_072_857_660, 684_697_500))
         |> or_fail_with("Expected Some(#(103072857660, 684697500))")
       },
     ),
@@ -218,7 +230,8 @@ fn seconds_tests() -> List(UnitNode) {
       // Assert
       found
       |> should
-      |> be_equal(Some(#(1_645_557_742, 123_000_000)))
+      |> be_some()
+      |> be_equal(#(1_645_557_742, 123_000_000))
       |> or_fail_with("Expected Some(#(1645557742, 123000000))")
     }),
   ]
@@ -237,7 +250,7 @@ fn no_time_tests() -> List(UnitNode) {
         // Assert
         found
         |> should
-        |> be_equal(None)
+        |> be_none()
         |> or_fail_with("Expected None")
       }),
       it("has no node", fn() {
@@ -250,7 +263,7 @@ fn no_time_tests() -> List(UnitNode) {
         // Assert
         found
         |> should
-        |> be_equal(None)
+        |> be_none()
         |> or_fail_with("Expected None")
       }),
     ]),
@@ -265,7 +278,7 @@ fn no_time_tests() -> List(UnitNode) {
         // Assert
         found
         |> should
-        |> be_equal(None)
+        |> be_none()
         |> or_fail_with("Expected None")
       }),
       it("has no Unix seconds and nanoseconds", fn() {
@@ -278,7 +291,7 @@ fn no_time_tests() -> List(UnitNode) {
         // Assert
         found
         |> should
-        |> be_equal(None)
+        |> be_none()
         |> or_fail_with("Expected None")
       }),
       it("has no clock sequence", fn() {
@@ -291,7 +304,7 @@ fn no_time_tests() -> List(UnitNode) {
         // Assert
         found
         |> should
-        |> be_equal(None)
+        |> be_none()
         |> or_fail_with("Expected None")
       }),
       it("has no node", fn() {
@@ -304,7 +317,7 @@ fn no_time_tests() -> List(UnitNode) {
         // Assert
         found
         |> should
-        |> be_equal(None)
+        |> be_none()
         |> or_fail_with("Expected None")
       }),
     ]),
@@ -319,7 +332,7 @@ fn no_time_tests() -> List(UnitNode) {
         // Assert
         found
         |> should
-        |> be_equal(None)
+        |> be_none()
         |> or_fail_with("Expected None")
       }),
       it("has no Unix seconds and nanoseconds", fn() {
@@ -332,7 +345,7 @@ fn no_time_tests() -> List(UnitNode) {
         // Assert
         found
         |> should
-        |> be_equal(None)
+        |> be_none()
         |> or_fail_with("Expected None")
       }),
       it("has no clock sequence", fn() {
@@ -345,7 +358,7 @@ fn no_time_tests() -> List(UnitNode) {
         // Assert
         found
         |> should
-        |> be_equal(None)
+        |> be_none()
         |> or_fail_with("Expected None")
       }),
       it("has no node", fn() {
@@ -358,7 +371,7 @@ fn no_time_tests() -> List(UnitNode) {
         // Assert
         found
         |> should
-        |> be_equal(None)
+        |> be_none()
         |> or_fail_with("Expected None")
       }),
     ]),
@@ -373,7 +386,7 @@ fn no_time_tests() -> List(UnitNode) {
         // Assert
         found
         |> should
-        |> be_equal(None)
+        |> be_none()
         |> or_fail_with("Expected None")
       }),
       it("has no Unix seconds and nanoseconds", fn() {
@@ -386,7 +399,7 @@ fn no_time_tests() -> List(UnitNode) {
         // Assert
         found
         |> should
-        |> be_equal(None)
+        |> be_none()
         |> or_fail_with("Expected None")
       }),
       it("has no clock sequence", fn() {
@@ -399,7 +412,7 @@ fn no_time_tests() -> List(UnitNode) {
         // Assert
         found
         |> should
-        |> be_equal(None)
+        |> be_none()
         |> or_fail_with("Expected None")
       }),
       it("has no node", fn() {
@@ -412,7 +425,7 @@ fn no_time_tests() -> List(UnitNode) {
         // Assert
         found
         |> should
-        |> be_equal(None)
+        |> be_none()
         |> or_fail_with("Expected None")
       }),
     ]),
@@ -427,7 +440,7 @@ fn no_time_tests() -> List(UnitNode) {
         // Assert
         found
         |> should
-        |> be_equal(None)
+        |> be_none()
         |> or_fail_with("Expected None")
       }),
       it("has no Unix seconds and nanoseconds", fn() {
@@ -440,7 +453,7 @@ fn no_time_tests() -> List(UnitNode) {
         // Assert
         found
         |> should
-        |> be_equal(None)
+        |> be_none()
         |> or_fail_with("Expected None")
       }),
       it("has no clock sequence", fn() {
@@ -453,7 +466,7 @@ fn no_time_tests() -> List(UnitNode) {
         // Assert
         found
         |> should
-        |> be_equal(None)
+        |> be_none()
         |> or_fail_with("Expected None")
       }),
       it("has no node", fn() {
@@ -466,7 +479,7 @@ fn no_time_tests() -> List(UnitNode) {
         // Assert
         found
         |> should
-        |> be_equal(None)
+        |> be_none()
         |> or_fail_with("Expected None")
       }),
     ]),
@@ -481,7 +494,7 @@ fn no_time_tests() -> List(UnitNode) {
         // Assert
         found
         |> should
-        |> be_equal(None)
+        |> be_none()
         |> or_fail_with("Expected None")
       }),
       it("has no Unix seconds and nanoseconds", fn() {
@@ -494,7 +507,7 @@ fn no_time_tests() -> List(UnitNode) {
         // Assert
         found
         |> should
-        |> be_equal(None)
+        |> be_none()
         |> or_fail_with("Expected None")
       }),
       it("has no clock sequence", fn() {
@@ -507,7 +520,7 @@ fn no_time_tests() -> List(UnitNode) {
         // Assert
         found
         |> should
-        |> be_equal(None)
+        |> be_none()
         |> or_fail_with("Expected None")
       }),
       it("has no node", fn() {
@@ -520,7 +533,7 @@ fn no_time_tests() -> List(UnitNode) {
         // Assert
         found
         |> should
-        |> be_equal(None)
+        |> be_none()
         |> or_fail_with("Expected None")
       }),
     ]),
@@ -535,7 +548,7 @@ fn no_time_tests() -> List(UnitNode) {
         // Assert
         found
         |> should
-        |> be_equal(None)
+        |> be_none()
         |> or_fail_with("Expected None")
       }),
       it("has no Unix seconds and nanoseconds", fn() {
@@ -548,7 +561,7 @@ fn no_time_tests() -> List(UnitNode) {
         // Assert
         found
         |> should
-        |> be_equal(None)
+        |> be_none()
         |> or_fail_with("Expected None")
       }),
       it("has no clock sequence", fn() {
@@ -561,7 +574,7 @@ fn no_time_tests() -> List(UnitNode) {
         // Assert
         found
         |> should
-        |> be_equal(None)
+        |> be_none()
         |> or_fail_with("Expected None")
       }),
       it("has no node", fn() {
@@ -574,7 +587,7 @@ fn no_time_tests() -> List(UnitNode) {
         // Assert
         found
         |> should
-        |> be_equal(None)
+        |> be_none()
         |> or_fail_with("Expected None")
       }),
     ]),
@@ -589,7 +602,7 @@ fn no_time_tests() -> List(UnitNode) {
         // Assert
         found
         |> should
-        |> be_equal(None)
+        |> be_none()
         |> or_fail_with("Expected None")
       }),
       it("has no Unix seconds and nanoseconds", fn() {
@@ -602,7 +615,7 @@ fn no_time_tests() -> List(UnitNode) {
         // Assert
         found
         |> should
-        |> be_equal(None)
+        |> be_none()
         |> or_fail_with("Expected None")
       }),
       it("has no clock sequence", fn() {
@@ -615,7 +628,7 @@ fn no_time_tests() -> List(UnitNode) {
         // Assert
         found
         |> should
-        |> be_equal(None)
+        |> be_none()
         |> or_fail_with("Expected None")
       }),
       it("has no node", fn() {
@@ -628,7 +641,7 @@ fn no_time_tests() -> List(UnitNode) {
         // Assert
         found
         |> should
-        |> be_equal(None)
+        |> be_none()
         |> or_fail_with("Expected None")
       }),
     ]),

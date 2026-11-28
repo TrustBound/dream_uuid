@@ -1,21 +1,26 @@
 //// The type and its bytes: the sizes, each version nibble, each variant,
 //// the fixed values, the order and random round trips.
 
-import dream_test/matchers.{be_equal, or_fail_with, should}
+import dream_test/matchers.{
+  be_equal, be_error, be_false, be_ok, be_true, or_fail_with, should,
+}
 import dream_test/suite.{type TestSuite}
 import dream_test/unit.{type UnitNode, describe, group, it}
 import dream_uuid.{
-  type Uuid, Future, Microsoft, Ncs, Rfc, SizeError, Unknown, V1, V2, V3, V4, V5,
-  V6, V7, V8, equal, from_bit_array, is_max, is_nil, max, nil, to_bit_array, v4,
-  variant, version,
+  Future, Microsoft, Ncs, Rfc, SizeError, Unknown, V1, V2, V3, V4, V5, V6, V7,
+  V8, from_bit_array, is_max, is_nil, max, nil, to_bit_array, v4, variant,
+  version,
 }
-import dream_uuid/support.{new_seed, random_blocks}
-import gleam/bit_array
+import fixtures/new_seed.{new_seed}
+import fixtures/random_blocks.{random_blocks}
 import gleam/int.{to_string}
 import gleam/io.{println}
-import gleam/list.{append, count, drop, take, zip}
+import gleam/list.{append, drop, take, zip}
 import gleam/order.{Eq, Gt, Lt}
 import gleam/result.{unwrap}
+import matchers/agree_on_equality.{agree_on_equality}
+import matchers/sort_as_bytes.{sort_as_bytes}
+import matchers/survive_byte_round_trip.{survive_byte_round_trip}
 
 pub fn tests() -> TestSuite {
   describe("the type and its bytes", [
@@ -37,7 +42,8 @@ fn size_tests() -> List(UnitNode) {
       // Assert
       result
       |> should
-      |> be_equal(Error(SizeError(expected_bits: 128, bits: 0)))
+      |> be_error()
+      |> be_equal(SizeError(expected_bits: 128, bits: 0))
       |> or_fail_with("Expected SizeError(128, 0)")
     }),
     it("refuses 120 bits", fn() {
@@ -47,7 +53,8 @@ fn size_tests() -> List(UnitNode) {
       // Assert
       result
       |> should
-      |> be_equal(Error(SizeError(expected_bits: 128, bits: 120)))
+      |> be_error()
+      |> be_equal(SizeError(expected_bits: 128, bits: 120))
       |> or_fail_with("Expected SizeError(128, 120)")
     }),
     it("refuses 136 bits", fn() {
@@ -57,7 +64,8 @@ fn size_tests() -> List(UnitNode) {
       // Assert
       result
       |> should
-      |> be_equal(Error(SizeError(expected_bits: 128, bits: 136)))
+      |> be_error()
+      |> be_equal(SizeError(expected_bits: 128, bits: 136))
       |> or_fail_with("Expected SizeError(128, 136)")
     }),
     it("refuses 127 bits", fn() {
@@ -67,7 +75,8 @@ fn size_tests() -> List(UnitNode) {
       // Assert
       result
       |> should
-      |> be_equal(Error(SizeError(expected_bits: 128, bits: 127)))
+      |> be_error()
+      |> be_equal(SizeError(expected_bits: 128, bits: 127))
       |> or_fail_with("Expected SizeError(128, 127)")
     }),
     it("refuses 129 bits", fn() {
@@ -77,7 +86,8 @@ fn size_tests() -> List(UnitNode) {
       // Assert
       result
       |> should
-      |> be_equal(Error(SizeError(expected_bits: 128, bits: 129)))
+      |> be_error()
+      |> be_equal(SizeError(expected_bits: 128, bits: 129))
       |> or_fail_with("Expected SizeError(128, 129)")
     }),
   ]
@@ -96,7 +106,8 @@ fn nibble_tests() -> List(UnitNode) {
         // Assert
         back
         |> should
-        |> be_equal(Ok(bits))
+        |> be_ok()
+        |> be_equal(bits)
         |> or_fail_with("Expected the same bits back")
       }),
       it("gives Unknown(0)", fn() {
@@ -124,7 +135,8 @@ fn nibble_tests() -> List(UnitNode) {
         // Assert
         back
         |> should
-        |> be_equal(Ok(bits))
+        |> be_ok()
+        |> be_equal(bits)
         |> or_fail_with("Expected the same bits back")
       }),
       it("gives V1", fn() {
@@ -152,7 +164,8 @@ fn nibble_tests() -> List(UnitNode) {
         // Assert
         back
         |> should
-        |> be_equal(Ok(bits))
+        |> be_ok()
+        |> be_equal(bits)
         |> or_fail_with("Expected the same bits back")
       }),
       it("gives V2", fn() {
@@ -180,7 +193,8 @@ fn nibble_tests() -> List(UnitNode) {
         // Assert
         back
         |> should
-        |> be_equal(Ok(bits))
+        |> be_ok()
+        |> be_equal(bits)
         |> or_fail_with("Expected the same bits back")
       }),
       it("gives V3", fn() {
@@ -208,7 +222,8 @@ fn nibble_tests() -> List(UnitNode) {
         // Assert
         back
         |> should
-        |> be_equal(Ok(bits))
+        |> be_ok()
+        |> be_equal(bits)
         |> or_fail_with("Expected the same bits back")
       }),
       it("gives V4", fn() {
@@ -236,7 +251,8 @@ fn nibble_tests() -> List(UnitNode) {
         // Assert
         back
         |> should
-        |> be_equal(Ok(bits))
+        |> be_ok()
+        |> be_equal(bits)
         |> or_fail_with("Expected the same bits back")
       }),
       it("gives V5", fn() {
@@ -264,7 +280,8 @@ fn nibble_tests() -> List(UnitNode) {
         // Assert
         back
         |> should
-        |> be_equal(Ok(bits))
+        |> be_ok()
+        |> be_equal(bits)
         |> or_fail_with("Expected the same bits back")
       }),
       it("gives V6", fn() {
@@ -292,7 +309,8 @@ fn nibble_tests() -> List(UnitNode) {
         // Assert
         back
         |> should
-        |> be_equal(Ok(bits))
+        |> be_ok()
+        |> be_equal(bits)
         |> or_fail_with("Expected the same bits back")
       }),
       it("gives V7", fn() {
@@ -320,7 +338,8 @@ fn nibble_tests() -> List(UnitNode) {
         // Assert
         back
         |> should
-        |> be_equal(Ok(bits))
+        |> be_ok()
+        |> be_equal(bits)
         |> or_fail_with("Expected the same bits back")
       }),
       it("gives V8", fn() {
@@ -348,7 +367,8 @@ fn nibble_tests() -> List(UnitNode) {
         // Assert
         back
         |> should
-        |> be_equal(Ok(bits))
+        |> be_ok()
+        |> be_equal(bits)
         |> or_fail_with("Expected the same bits back")
       }),
       it("gives Unknown(9)", fn() {
@@ -376,7 +396,8 @@ fn nibble_tests() -> List(UnitNode) {
         // Assert
         back
         |> should
-        |> be_equal(Ok(bits))
+        |> be_ok()
+        |> be_equal(bits)
         |> or_fail_with("Expected the same bits back")
       }),
       it("gives Unknown(10)", fn() {
@@ -404,7 +425,8 @@ fn nibble_tests() -> List(UnitNode) {
         // Assert
         back
         |> should
-        |> be_equal(Ok(bits))
+        |> be_ok()
+        |> be_equal(bits)
         |> or_fail_with("Expected the same bits back")
       }),
       it("gives Unknown(11)", fn() {
@@ -432,7 +454,8 @@ fn nibble_tests() -> List(UnitNode) {
         // Assert
         back
         |> should
-        |> be_equal(Ok(bits))
+        |> be_ok()
+        |> be_equal(bits)
         |> or_fail_with("Expected the same bits back")
       }),
       it("gives Unknown(12)", fn() {
@@ -460,7 +483,8 @@ fn nibble_tests() -> List(UnitNode) {
         // Assert
         back
         |> should
-        |> be_equal(Ok(bits))
+        |> be_ok()
+        |> be_equal(bits)
         |> or_fail_with("Expected the same bits back")
       }),
       it("gives Unknown(13)", fn() {
@@ -488,7 +512,8 @@ fn nibble_tests() -> List(UnitNode) {
         // Assert
         back
         |> should
-        |> be_equal(Ok(bits))
+        |> be_ok()
+        |> be_equal(bits)
         |> or_fail_with("Expected the same bits back")
       }),
       it("gives Unknown(14)", fn() {
@@ -516,7 +541,8 @@ fn nibble_tests() -> List(UnitNode) {
         // Assert
         back
         |> should
-        |> be_equal(Ok(bits))
+        |> be_ok()
+        |> be_equal(bits)
         |> or_fail_with("Expected the same bits back")
       }),
       it("gives Unknown(15)", fn() {
@@ -654,7 +680,7 @@ fn fixed_value_tests() -> List(UnitNode) {
       // Assert
       found
       |> should
-      |> be_equal(True)
+      |> be_true()
       |> or_fail_with("Expected True")
     }),
     it("max is not nil", fn() {
@@ -664,7 +690,7 @@ fn fixed_value_tests() -> List(UnitNode) {
       // Assert
       found
       |> should
-      |> be_equal(False)
+      |> be_false()
       |> or_fail_with("Expected False")
     }),
     it("max is max", fn() {
@@ -674,7 +700,7 @@ fn fixed_value_tests() -> List(UnitNode) {
       // Assert
       found
       |> should
-      |> be_equal(True)
+      |> be_true()
       |> or_fail_with("Expected True")
     }),
     it("nil is not max", fn() {
@@ -684,7 +710,7 @@ fn fixed_value_tests() -> List(UnitNode) {
       // Assert
       found
       |> should
-      |> be_equal(False)
+      |> be_false()
       |> or_fail_with("Expected False")
     }),
     it("a random UUID is neither nil nor max", fn() {
@@ -742,33 +768,33 @@ fn order_tests() -> List(UnitNode) {
     }),
     it("random pairs sort as their bytes do", fn() {
       // Arrange
-      let pairs = random_pairs("compare")
-
-      // Act
-      let wrong =
-        count(pairs, fn(pair) {
-          let #(a, b) = pair
-          dream_uuid.compare(uuid(a), uuid(b)) != bit_array.compare(a, b)
-        })
+      let seed = new_seed()
+      println("seed for compare: " <> to_string(seed))
+      let blocks = random_blocks(seed, 2000)
+      let pairs = zip(take(blocks, 1000), drop(blocks, 1000))
 
       // Assert
-      wrong |> should |> be_equal(0) |> or_fail_with("Expected 0 wrong orders")
+      pairs
+      |> should
+      |> sort_as_bytes()
+      |> or_fail_with("Expected each pair to sort as its bytes do")
     }),
     it("equal agrees with compare for random pairs and for each value", fn() {
       // Arrange
-      let pairs = random_pairs("equal")
-      let pairs = append(pairs, list.map(pairs, fn(pair) { #(pair.0, pair.0) }))
-
-      // Act
-      let wrong =
-        count(pairs, fn(pair) {
-          let #(a, b) = pair
-          equal(uuid(a), uuid(b))
-          != { dream_uuid.compare(uuid(a), uuid(b)) == Eq }
-        })
+      let seed = new_seed()
+      println("seed for equal: " <> to_string(seed))
+      let blocks = random_blocks(seed, 2000)
+      let pairs =
+        append(
+          zip(take(blocks, 1000), drop(blocks, 1000)),
+          zip(take(blocks, 1000), take(blocks, 1000)),
+        )
 
       // Assert
-      wrong |> should |> be_equal(0) |> or_fail_with("Expected 0 wrong answers")
+      pairs
+      |> should
+      |> agree_on_equality()
+      |> or_fail_with("Expected equal to agree with compare")
     }),
   ]
 }
@@ -777,37 +803,15 @@ fn round_trip_tests() -> List(UnitNode) {
   [
     it("10,000 random values come back from their bytes", fn() {
       // Arrange
-      let blocks = seeded_blocks("bytes", 10_000)
-
-      // Act
-      let wrong =
-        count(blocks, fn(bytes) {
-          result.map(from_bit_array(bytes), to_bit_array) != Ok(bytes)
-        })
+      let seed = new_seed()
+      println("seed for bytes: " <> to_string(seed))
+      let blocks = random_blocks(seed, 10_000)
 
       // Assert
-      wrong
+      blocks
       |> should
-      |> be_equal(0)
-      |> or_fail_with("Expected 0 values that change")
+      |> survive_byte_round_trip()
+      |> or_fail_with("Expected each value back from its bytes")
     }),
   ]
-}
-
-/// A UUID from 16 bytes. The tests give 16 bytes only.
-fn uuid(bytes: BitArray) -> Uuid {
-  unwrap(from_bit_array(bytes), nil)
-}
-
-fn random_pairs(name: String) -> List(#(BitArray, BitArray)) {
-  let blocks = seeded_blocks(name, 2000)
-  zip(take(blocks, 1000), drop(blocks, 1000))
-}
-
-/// Random values from a new seed. The seed is printed, so a failed run can
-/// be made again with `random_blocks(seed, count)`.
-fn seeded_blocks(name: String, count: Int) -> List(BitArray) {
-  let seed = new_seed()
-  println("seed for " <> name <> ": " <> to_string(seed))
-  random_blocks(seed, count)
 }

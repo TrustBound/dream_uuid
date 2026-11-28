@@ -1,7 +1,7 @@
 //// The test vectors of RFC 9562 Appendix A and Appendix B, and the nil and
 //// max UUIDs of sections 5.9 and 5.10.
 
-import dream_test/matchers.{be_equal, or_fail_with, should}
+import dream_test/matchers.{be_equal, be_ok, be_some, or_fail_with, should}
 import dream_test/suite.{type TestSuite}
 import dream_test/unit.{type UnitNode, describe, group, it}
 import dream_uuid.{
@@ -10,7 +10,6 @@ import dream_uuid.{
   to_string, unix_milliseconds, v1_from, v3, v4_from, v5, v6_from, v7_from, v8,
   variant, version,
 }
-import gleam/option.{Some}
 import gleam/result.{unwrap}
 
 /// The 60-bit timestamp, clock sequence and node of A.1 and A.5.
@@ -50,7 +49,8 @@ fn vector_tests() -> List(UnitNode) {
         // Assert
         parsed
         |> should
-        |> be_equal(Ok(uuid))
+        |> be_ok()
+        |> be_equal(uuid)
         |> or_fail_with(
           "Expected the UUID of c232ab00-9414-11ec-b3c8-9f6bdeced846",
         )
@@ -65,7 +65,8 @@ fn vector_tests() -> List(UnitNode) {
         // Assert
         read
         |> should
-        |> be_equal(Ok(uuid))
+        |> be_ok()
+        |> be_equal(uuid)
         |> or_fail_with(
           "Expected the UUID of c232ab00-9414-11ec-b3c8-9f6bdeced846",
         )
@@ -106,7 +107,8 @@ fn vector_tests() -> List(UnitNode) {
         // Assert
         found
         |> should
-        |> be_equal(Some(1_645_557_742_000))
+        |> be_some()
+        |> be_equal(1_645_557_742_000)
         |> or_fail_with("Expected Some(1645557742000)")
       }),
       it("gives its clock sequence back", fn() {
@@ -119,7 +121,8 @@ fn vector_tests() -> List(UnitNode) {
         // Assert
         found
         |> should
-        |> be_equal(Some(a1_clock_sequence))
+        |> be_some()
+        |> be_equal(a1_clock_sequence)
         |> or_fail_with("Expected Some(0x33C8)")
       }),
       it("gives its node back", fn() {
@@ -132,7 +135,8 @@ fn vector_tests() -> List(UnitNode) {
         // Assert
         found
         |> should
-        |> be_equal(Some(a1_node))
+        |> be_some()
+        |> be_equal(a1_node)
         |> or_fail_with("Expected Some(0x9F6BDECED846)")
       }),
     ]),
@@ -160,7 +164,8 @@ fn vector_tests() -> List(UnitNode) {
         // Assert
         parsed
         |> should
-        |> be_equal(Ok(uuid))
+        |> be_ok()
+        |> be_equal(uuid)
         |> or_fail_with(
           "Expected the UUID of 5df41881-3aed-3515-88a7-2f4a814cf09e",
         )
@@ -175,7 +180,8 @@ fn vector_tests() -> List(UnitNode) {
         // Assert
         read
         |> should
-        |> be_equal(Ok(uuid))
+        |> be_ok()
+        |> be_equal(uuid)
         |> or_fail_with(
           "Expected the UUID of 5df41881-3aed-3515-88a7-2f4a814cf09e",
         )
@@ -249,7 +255,8 @@ fn vector_tests() -> List(UnitNode) {
         // Assert
         parsed
         |> should
-        |> be_equal(Ok(uuid))
+        |> be_ok()
+        |> be_equal(uuid)
         |> or_fail_with(
           "Expected the UUID of 919108f7-52d1-4320-9bac-f847db4148a8",
         )
@@ -273,7 +280,8 @@ fn vector_tests() -> List(UnitNode) {
         // Assert
         read
         |> should
-        |> be_equal(Ok(uuid))
+        |> be_ok()
+        |> be_equal(uuid)
         |> or_fail_with(
           "Expected the UUID of 919108f7-52d1-4320-9bac-f847db4148a8",
         )
@@ -347,7 +355,8 @@ fn vector_tests() -> List(UnitNode) {
         // Assert
         parsed
         |> should
-        |> be_equal(Ok(uuid))
+        |> be_ok()
+        |> be_equal(uuid)
         |> or_fail_with(
           "Expected the UUID of 2ed6657d-e927-568b-95e1-2665a8aea6a2",
         )
@@ -362,7 +371,8 @@ fn vector_tests() -> List(UnitNode) {
         // Assert
         read
         |> should
-        |> be_equal(Ok(uuid))
+        |> be_ok()
+        |> be_equal(uuid)
         |> or_fail_with(
           "Expected the UUID of 2ed6657d-e927-568b-95e1-2665a8aea6a2",
         )
@@ -418,7 +428,8 @@ fn vector_tests() -> List(UnitNode) {
         // Assert
         parsed
         |> should
-        |> be_equal(Ok(uuid))
+        |> be_ok()
+        |> be_equal(uuid)
         |> or_fail_with(
           "Expected the UUID of 1ec9414c-232a-6b00-b3c8-9f6bdeced846",
         )
@@ -433,7 +444,8 @@ fn vector_tests() -> List(UnitNode) {
         // Assert
         read
         |> should
-        |> be_equal(Ok(uuid))
+        |> be_ok()
+        |> be_equal(uuid)
         |> or_fail_with(
           "Expected the UUID of 1ec9414c-232a-6b00-b3c8-9f6bdeced846",
         )
@@ -474,7 +486,8 @@ fn vector_tests() -> List(UnitNode) {
         // Assert
         found
         |> should
-        |> be_equal(Some(1_645_557_742_000))
+        |> be_some()
+        |> be_equal(1_645_557_742_000)
         |> or_fail_with("Expected Some(1645557742000)")
       }),
       it("gives its clock sequence back", fn() {
@@ -487,7 +500,8 @@ fn vector_tests() -> List(UnitNode) {
         // Assert
         found
         |> should
-        |> be_equal(Some(a1_clock_sequence))
+        |> be_some()
+        |> be_equal(a1_clock_sequence)
         |> or_fail_with("Expected Some(0x33C8)")
       }),
       it("gives its node back", fn() {
@@ -500,7 +514,8 @@ fn vector_tests() -> List(UnitNode) {
         // Assert
         found
         |> should
-        |> be_equal(Some(a1_node))
+        |> be_some()
+        |> be_equal(a1_node)
         |> or_fail_with("Expected Some(0x9F6BDECED846)")
       }),
     ]),
@@ -536,7 +551,8 @@ fn vector_tests() -> List(UnitNode) {
         // Assert
         parsed
         |> should
-        |> be_equal(Ok(uuid))
+        |> be_ok()
+        |> be_equal(uuid)
         |> or_fail_with(
           "Expected the UUID of 017f22e2-79b0-7cc3-98c4-dc0c0c07398f",
         )
@@ -555,7 +571,8 @@ fn vector_tests() -> List(UnitNode) {
         // Assert
         read
         |> should
-        |> be_equal(Ok(uuid))
+        |> be_ok()
+        |> be_equal(uuid)
         |> or_fail_with(
           "Expected the UUID of 017f22e2-79b0-7cc3-98c4-dc0c0c07398f",
         )
@@ -608,7 +625,8 @@ fn vector_tests() -> List(UnitNode) {
         // Assert
         found
         |> should
-        |> be_equal(Some(1_645_557_742_000))
+        |> be_some()
+        |> be_equal(1_645_557_742_000)
         |> or_fail_with("Expected Some(1645557742000)")
       }),
     ]),
@@ -644,7 +662,8 @@ fn vector_tests() -> List(UnitNode) {
         // Assert
         parsed
         |> should
-        |> be_equal(Ok(uuid))
+        |> be_ok()
+        |> be_equal(uuid)
         |> or_fail_with(
           "Expected the UUID of 2489e9ad-2ee2-8e00-8ec9-32d5f69181c0",
         )
@@ -663,7 +682,8 @@ fn vector_tests() -> List(UnitNode) {
         // Assert
         read
         |> should
-        |> be_equal(Ok(uuid))
+        |> be_ok()
+        |> be_equal(uuid)
         |> or_fail_with(
           "Expected the UUID of 2489e9ad-2ee2-8e00-8ec9-32d5f69181c0",
         )
@@ -735,7 +755,8 @@ fn vector_tests() -> List(UnitNode) {
         // Assert
         parsed
         |> should
-        |> be_equal(Ok(uuid))
+        |> be_ok()
+        |> be_equal(uuid)
         |> or_fail_with(
           "Expected the UUID of 5c146b14-3c52-8afd-938a-375d0df1fbf6",
         )
@@ -754,7 +775,8 @@ fn vector_tests() -> List(UnitNode) {
         // Assert
         read
         |> should
-        |> be_equal(Ok(uuid))
+        |> be_ok()
+        |> be_equal(uuid)
         |> or_fail_with(
           "Expected the UUID of 5c146b14-3c52-8afd-938a-375d0df1fbf6",
         )
@@ -818,7 +840,8 @@ fn vector_tests() -> List(UnitNode) {
         // Assert
         parsed
         |> should
-        |> be_equal(Ok(uuid))
+        |> be_ok()
+        |> be_equal(uuid)
         |> or_fail_with(
           "Expected the UUID of 00000000-0000-0000-0000-000000000000",
         )
@@ -833,7 +856,8 @@ fn vector_tests() -> List(UnitNode) {
         // Assert
         read
         |> should
-        |> be_equal(Ok(uuid))
+        |> be_ok()
+        |> be_equal(uuid)
         |> or_fail_with(
           "Expected the UUID of 00000000-0000-0000-0000-000000000000",
         )
@@ -889,7 +913,8 @@ fn vector_tests() -> List(UnitNode) {
         // Assert
         parsed
         |> should
-        |> be_equal(Ok(uuid))
+        |> be_ok()
+        |> be_equal(uuid)
         |> or_fail_with(
           "Expected the UUID of ffffffff-ffff-ffff-ffff-ffffffffffff",
         )
@@ -904,7 +929,8 @@ fn vector_tests() -> List(UnitNode) {
         // Assert
         read
         |> should
-        |> be_equal(Ok(uuid))
+        |> be_ok()
+        |> be_equal(uuid)
         |> or_fail_with(
           "Expected the UUID of ffffffff-ffff-ffff-ffff-ffffffffffff",
         )

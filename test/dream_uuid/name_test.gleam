@@ -1,7 +1,9 @@
 //// Name-based UUIDs (v3 and v5), the four namespaces, and the MD5 and
 //// SHA-1 code in pure Gleam that the JavaScript target uses.
 
-import dream_test/matchers.{be_equal, or_fail_with, should}
+import dream_test/matchers.{
+  be_equal, be_error, be_ok, have_length, or_fail_with, should,
+}
 import dream_test/suite.{type TestSuite}
 import dream_test/unit.{type UnitNode, describe, group, it}
 import dream_uuid.{
@@ -10,11 +12,13 @@ import dream_uuid.{
 }
 import dream_uuid/internal/md5.{md5}
 import dream_uuid/internal/sha1.{sha1}
+import fixtures/bytes_of_each_length.{bytes_of_each_length}
 import gleam/bit_array.{base16_encode}
-import gleam/int.{range}
-import gleam/list.{count, repeat}
+import gleam/list.{repeat}
 import gleam/result
 import gleam/string.{concat, lowercase}
+import matchers/match_erlang_md5.{match_erlang_md5}
+import matchers/match_erlang_sha1.{match_erlang_sha1}
 
 pub fn tests() -> TestSuite {
   describe("name-based UUIDs", [
@@ -209,7 +213,8 @@ fn bytes_tests() -> List(UnitNode) {
       // Assert
       found
       |> should
-      |> be_equal(Ok(v3(namespace_dns, "www.example.com")))
+      |> be_ok()
+      |> be_equal(v3(namespace_dns, "www.example.com"))
       |> or_fail_with("Expected the A.2 vector")
     }),
     it("v5_bytes of text bytes is v5 of the text", fn() {
@@ -219,7 +224,8 @@ fn bytes_tests() -> List(UnitNode) {
       // Assert
       found
       |> should
-      |> be_equal(Ok(v5(namespace_dns, "www.example.com")))
+      |> be_ok()
+      |> be_equal(v5(namespace_dns, "www.example.com"))
       |> or_fail_with("Expected the A.4 vector")
     }),
     it("v3_bytes takes bytes that are not UTF-8", fn() {
@@ -230,7 +236,8 @@ fn bytes_tests() -> List(UnitNode) {
       // Assert
       found
       |> should
-      |> be_equal(Ok("a369863b-8183-344d-94bb-627175b23fb0"))
+      |> be_ok()
+      |> be_equal("a369863b-8183-344d-94bb-627175b23fb0")
       |> or_fail_with("Expected a369863b-8183-344d-94bb-627175b23fb0")
     }),
     it("v5_bytes takes bytes that are not UTF-8", fn() {
@@ -241,7 +248,8 @@ fn bytes_tests() -> List(UnitNode) {
       // Assert
       found
       |> should
-      |> be_equal(Ok("72407ae4-b3f3-5540-9eea-24279712bae7"))
+      |> be_ok()
+      |> be_equal("72407ae4-b3f3-5540-9eea-24279712bae7")
       |> or_fail_with("Expected 72407ae4-b3f3-5540-9eea-24279712bae7")
     }),
     it("v3_bytes refuses 7 bits", fn() {
@@ -251,7 +259,8 @@ fn bytes_tests() -> List(UnitNode) {
       // Assert
       result
       |> should
-      |> be_equal(Error(SizeError(8, 7)))
+      |> be_error()
+      |> be_equal(SizeError(8, 7))
       |> or_fail_with("Expected SizeError(8, 7)")
     }),
     it("v5_bytes refuses 7 bits", fn() {
@@ -261,7 +270,8 @@ fn bytes_tests() -> List(UnitNode) {
       // Assert
       result
       |> should
-      |> be_equal(Error(SizeError(8, 7)))
+      |> be_error()
+      |> be_equal(SizeError(8, 7))
       |> or_fail_with("Expected SizeError(8, 7)")
     }),
     it("v3_bytes refuses 9 bits", fn() {
@@ -271,7 +281,8 @@ fn bytes_tests() -> List(UnitNode) {
       // Assert
       result
       |> should
-      |> be_equal(Error(SizeError(16, 9)))
+      |> be_error()
+      |> be_equal(SizeError(16, 9))
       |> or_fail_with("Expected SizeError(16, 9)")
     }),
     it("v5_bytes refuses 9 bits", fn() {
@@ -281,7 +292,8 @@ fn bytes_tests() -> List(UnitNode) {
       // Assert
       result
       |> should
-      |> be_equal(Error(SizeError(16, 9)))
+      |> be_error()
+      |> be_equal(SizeError(16, 9))
       |> or_fail_with("Expected SizeError(16, 9)")
     }),
   ]
@@ -405,17 +417,14 @@ fn md5_tests() -> List(UnitNode) {
     }),
     it("MD5 agrees with Erlang for each length from 0 to 200 bytes", fn() {
       // Arrange
-      let inputs = lengths()
-
-      // Act
-      let wrong =
-        count(inputs, fn(data) {
-          let #(a, b, c, d) = md5(data)
-          <<a:32, b:32, c:32, d:32>> != erlang_md5(data)
-        })
+      let inputs = bytes_of_each_length()
 
       // Assert
-      wrong |> should |> be_equal(0) |> or_fail_with("Expected 0 wrong digests")
+      inputs
+      |> should
+      |> have_length(201)
+      |> match_erlang_md5()
+      |> or_fail_with("Expected the MD5 digest of Erlang")
     }),
   ]
 }
@@ -487,37 +496,14 @@ fn sha1_tests() -> List(UnitNode) {
     ),
     it("SHA-1 agrees with Erlang for each length from 0 to 200 bytes", fn() {
       // Arrange
-      let inputs = lengths()
-
-      // Act
-      let wrong =
-        count(inputs, fn(data) {
-          let #(a, b, c, d, e) = sha1(data)
-          <<a:32, b:32, c:32, d:32, e:32>> != erlang_sha1(data)
-        })
+      let inputs = bytes_of_each_length()
 
       // Assert
-      wrong |> should |> be_equal(0) |> or_fail_with("Expected 0 wrong digests")
+      inputs
+      |> should
+      |> have_length(201)
+      |> match_erlang_sha1()
+      |> or_fail_with("Expected the SHA-1 digest of Erlang")
     }),
   ]
 }
-
-/// One input for each length from 0 to 200 bytes. Each byte is different
-/// from its neighbours, so a byte in the wrong place changes the digest.
-fn lengths() -> List(BitArray) {
-  range(from: 200, to: -1, with: [], run: fn(found, size) {
-    [bytes_of(size), ..found]
-  })
-}
-
-fn bytes_of(size: Int) -> BitArray {
-  range(from: 0, to: size, with: <<>>, run: fn(bits, index) {
-    <<bits:bits, { { index * 7 + size } % 256 }>>
-  })
-}
-
-@external(erlang, "dream_uuid_test_ffi", "erlang_md5")
-fn erlang_md5(data: BitArray) -> BitArray
-
-@external(erlang, "dream_uuid_test_ffi", "erlang_sha1")
-fn erlang_sha1(data: BitArray) -> BitArray

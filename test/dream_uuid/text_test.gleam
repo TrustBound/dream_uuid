@@ -1,19 +1,27 @@
 //// The text forms: the parse rules with their exact errors, the URN form,
 //// and random round trips through text.
 
-import dream_test/matchers.{be_equal, or_fail_with, should}
+import dream_test/matchers.{be_equal, be_error, be_ok, or_fail_with, should}
 import dream_test/suite.{type TestSuite}
 import dream_test/unit.{type UnitNode, describe, group, it}
 import dream_uuid.{
   InvalidCharacter, MissingUrnPrefix, WrongLength, from_bit_array, from_string,
   from_urn, namespace_dns, nil, to_urn,
 }
-import dream_uuid/support.{new_seed, random_blocks}
+import fixtures/new_seed.{new_seed}
+import fixtures/random_uuids.{random_uuids}
 import gleam/int
 import gleam/io.{println}
-import gleam/list.{count, map}
 import gleam/result.{unwrap}
 import gleam/string.{uppercase}
+import matchers/survive_text_round_trip.{survive_text_round_trip}
+import matchers/survive_uppercase_text_round_trip.{
+  survive_uppercase_text_round_trip,
+}
+import matchers/survive_uppercase_urn_round_trip.{
+  survive_uppercase_urn_round_trip,
+}
+import matchers/survive_urn_round_trip.{survive_urn_round_trip}
 
 const canonical = "f81d4fae-7dec-11d0-a765-00a0c91e6bf6"
 
@@ -40,7 +48,8 @@ fn from_string_tests() -> List(UnitNode) {
       // Assert
       result
       |> should
-      |> be_equal(Ok(unwrap(from_bit_array(canonical_bytes), nil)))
+      |> be_ok()
+      |> be_equal(unwrap(from_bit_array(canonical_bytes), nil))
       |> or_fail_with("Expected Ok(the UUID)")
     }),
     it("uppercase gives Ok(the UUID)", fn() {
@@ -50,7 +59,8 @@ fn from_string_tests() -> List(UnitNode) {
       // Assert
       result
       |> should
-      |> be_equal(Ok(unwrap(from_bit_array(canonical_bytes), nil)))
+      |> be_ok()
+      |> be_equal(unwrap(from_bit_array(canonical_bytes), nil))
       |> or_fail_with("Expected Ok(the UUID)")
     }),
     it("mixed case gives Ok(the UUID)", fn() {
@@ -60,7 +70,8 @@ fn from_string_tests() -> List(UnitNode) {
       // Assert
       result
       |> should
-      |> be_equal(Ok(unwrap(from_bit_array(canonical_bytes), nil)))
+      |> be_ok()
+      |> be_equal(unwrap(from_bit_array(canonical_bytes), nil))
       |> or_fail_with("Expected Ok(the UUID)")
     }),
     it("the URN form gives Error(WrongLength(45))", fn() {
@@ -70,7 +81,8 @@ fn from_string_tests() -> List(UnitNode) {
       // Assert
       result
       |> should
-      |> be_equal(Error(WrongLength(45)))
+      |> be_error()
+      |> be_equal(WrongLength(45))
       |> or_fail_with("Expected Error(WrongLength(45))")
     }),
     it("braces gives Error(WrongLength(38))", fn() {
@@ -80,7 +92,8 @@ fn from_string_tests() -> List(UnitNode) {
       // Assert
       result
       |> should
-      |> be_equal(Error(WrongLength(38)))
+      |> be_error()
+      |> be_equal(WrongLength(38))
       |> or_fail_with("Expected Error(WrongLength(38))")
     }),
     it("32 digits with no hyphens gives Error(WrongLength(32))", fn() {
@@ -90,7 +103,8 @@ fn from_string_tests() -> List(UnitNode) {
       // Assert
       result
       |> should
-      |> be_equal(Error(WrongLength(32)))
+      |> be_error()
+      |> be_equal(WrongLength(32))
       |> or_fail_with("Expected Error(WrongLength(32))")
     }),
     it(
@@ -102,7 +116,8 @@ fn from_string_tests() -> List(UnitNode) {
         // Assert
         result
         |> should
-        |> be_equal(Error(InvalidCharacter(4, "-")))
+        |> be_error()
+        |> be_equal(InvalidCharacter(4, "-"))
         |> or_fail_with("Expected Error(InvalidCharacter(4, \"-\"))")
       },
     ),
@@ -113,7 +128,8 @@ fn from_string_tests() -> List(UnitNode) {
       // Assert
       result
       |> should
-      |> be_equal(Error(WrongLength(37)))
+      |> be_error()
+      |> be_equal(WrongLength(37))
       |> or_fail_with("Expected Error(WrongLength(37))")
     }),
     it("a space at the end gives Error(WrongLength(37))", fn() {
@@ -123,7 +139,8 @@ fn from_string_tests() -> List(UnitNode) {
       // Assert
       result
       |> should
-      |> be_equal(Error(WrongLength(37)))
+      |> be_error()
+      |> be_equal(WrongLength(37))
       |> or_fail_with("Expected Error(WrongLength(37))")
     }),
     it("empty text gives Error(WrongLength(0))", fn() {
@@ -133,7 +150,8 @@ fn from_string_tests() -> List(UnitNode) {
       // Assert
       result
       |> should
-      |> be_equal(Error(WrongLength(0)))
+      |> be_error()
+      |> be_equal(WrongLength(0))
       |> or_fail_with("Expected Error(WrongLength(0))")
     }),
     it(
@@ -145,7 +163,8 @@ fn from_string_tests() -> List(UnitNode) {
         // Assert
         result
         |> should
-        |> be_equal(Error(InvalidCharacter(8, "0")))
+        |> be_error()
+        |> be_equal(InvalidCharacter(8, "0"))
         |> or_fail_with("Expected Error(InvalidCharacter(8, \"0\"))")
       },
     ),
@@ -158,7 +177,8 @@ fn from_string_tests() -> List(UnitNode) {
         // Assert
         result
         |> should
-        |> be_equal(Error(InvalidCharacter(35, "Z")))
+        |> be_error()
+        |> be_equal(InvalidCharacter(35, "Z"))
         |> or_fail_with("Expected Error(InvalidCharacter(35, \"Z\"))")
       },
     ),
@@ -171,7 +191,8 @@ fn from_string_tests() -> List(UnitNode) {
         // Assert
         result
         |> should
-        |> be_equal(Error(InvalidCharacter(0, "é")))
+        |> be_error()
+        |> be_equal(InvalidCharacter(0, "é"))
         |> or_fail_with("Expected Error(InvalidCharacter(0, \"é\"))")
       },
     ),
@@ -184,7 +205,8 @@ fn from_string_tests() -> List(UnitNode) {
         // Assert
         result
         |> should
-        |> be_equal(Error(InvalidCharacter(23, "0")))
+        |> be_error()
+        |> be_equal(InvalidCharacter(23, "0"))
         |> or_fail_with("Expected Error(InvalidCharacter(23, \"0\"))")
       },
     ),
@@ -200,7 +222,8 @@ fn from_urn_tests() -> List(UnitNode) {
       // Assert
       result
       |> should
-      |> be_equal(Ok(unwrap(from_bit_array(canonical_bytes), nil)))
+      |> be_ok()
+      |> be_equal(unwrap(from_bit_array(canonical_bytes), nil))
       |> or_fail_with("Expected Ok(the UUID)")
     }),
     it("an uppercase prefix gives Ok(the UUID)", fn() {
@@ -210,7 +233,8 @@ fn from_urn_tests() -> List(UnitNode) {
       // Assert
       result
       |> should
-      |> be_equal(Ok(unwrap(from_bit_array(canonical_bytes), nil)))
+      |> be_ok()
+      |> be_equal(unwrap(from_bit_array(canonical_bytes), nil))
       |> or_fail_with("Expected Ok(the UUID)")
     }),
     it("an uppercase URN gives Ok(the UUID)", fn() {
@@ -220,7 +244,8 @@ fn from_urn_tests() -> List(UnitNode) {
       // Assert
       result
       |> should
-      |> be_equal(Ok(unwrap(from_bit_array(canonical_bytes), nil)))
+      |> be_ok()
+      |> be_equal(unwrap(from_bit_array(canonical_bytes), nil))
       |> or_fail_with("Expected Ok(the UUID)")
     }),
     it("the canonical form gives Error(MissingUrnPrefix)", fn() {
@@ -230,7 +255,8 @@ fn from_urn_tests() -> List(UnitNode) {
       // Assert
       result
       |> should
-      |> be_equal(Error(MissingUrnPrefix))
+      |> be_error()
+      |> be_equal(MissingUrnPrefix)
       |> or_fail_with("Expected Error(MissingUrnPrefix)")
     }),
     it("empty text gives Error(MissingUrnPrefix)", fn() {
@@ -240,7 +266,8 @@ fn from_urn_tests() -> List(UnitNode) {
       // Assert
       result
       |> should
-      |> be_equal(Error(MissingUrnPrefix))
+      |> be_error()
+      |> be_equal(MissingUrnPrefix)
       |> or_fail_with("Expected Error(MissingUrnPrefix)")
     }),
     it("another prefix gives Error(MissingUrnPrefix)", fn() {
@@ -250,7 +277,8 @@ fn from_urn_tests() -> List(UnitNode) {
       // Assert
       result
       |> should
-      |> be_equal(Error(MissingUrnPrefix))
+      |> be_error()
+      |> be_equal(MissingUrnPrefix)
       |> or_fail_with("Expected Error(MissingUrnPrefix)")
     }),
     it("a short UUID gives Error(WrongLength(17))", fn() {
@@ -260,7 +288,8 @@ fn from_urn_tests() -> List(UnitNode) {
       // Assert
       result
       |> should
-      |> be_equal(Error(WrongLength(17)))
+      |> be_error()
+      |> be_equal(WrongLength(17))
       |> or_fail_with("Expected Error(WrongLength(17))")
     }),
     it("braces after the prefix gives Error(WrongLength(47))", fn() {
@@ -270,7 +299,8 @@ fn from_urn_tests() -> List(UnitNode) {
       // Assert
       result
       |> should
-      |> be_equal(Error(WrongLength(47)))
+      |> be_error()
+      |> be_equal(WrongLength(47))
       |> or_fail_with("Expected Error(WrongLength(47))")
     }),
     it(
@@ -282,7 +312,8 @@ fn from_urn_tests() -> List(UnitNode) {
         // Assert
         result
         |> should
-        |> be_equal(Error(InvalidCharacter(44, "g")))
+        |> be_error()
+        |> be_equal(InvalidCharacter(44, "g"))
         |> or_fail_with("Expected Error(InvalidCharacter(44, \"g\"))")
       },
     ),
@@ -295,7 +326,8 @@ fn from_urn_tests() -> List(UnitNode) {
         // Assert
         result
         |> should
-        |> be_equal(Error(InvalidCharacter(13, "-")))
+        |> be_error()
+        |> be_equal(InvalidCharacter(13, "-"))
         |> or_fail_with("Expected Error(InvalidCharacter(13, \"-\"))")
       },
     ),
@@ -336,76 +368,49 @@ fn round_trip_tests() -> List(UnitNode) {
       // Arrange
       let seed = new_seed()
       println("seed for lowercase text: " <> int.to_string(seed))
-      let uuids =
-        random_blocks(seed, 10_000)
-        |> map(fn(bytes) { unwrap(from_bit_array(bytes), nil) })
-
-      // Act
-      let wrong =
-        count(uuids, fn(uuid) {
-          from_string(dream_uuid.to_string(uuid)) != Ok(uuid)
-        })
+      let uuids = random_uuids(seed, 10_000)
 
       // Assert
-      wrong
+      uuids
       |> should
-      |> be_equal(0)
-      |> or_fail_with("Expected 0 values that change")
+      |> survive_text_round_trip()
+      |> or_fail_with("Expected each UUID back from lowercase text")
     }),
     it("10,000 random values come back from uppercase text", fn() {
       // Arrange
       let seed = new_seed()
       println("seed for uppercase text: " <> int.to_string(seed))
-      let uuids =
-        random_blocks(seed, 10_000)
-        |> map(fn(bytes) { unwrap(from_bit_array(bytes), nil) })
-
-      // Act
-      let wrong =
-        count(uuids, fn(uuid) {
-          from_string(uppercase(dream_uuid.to_string(uuid))) != Ok(uuid)
-        })
+      let uuids = random_uuids(seed, 10_000)
 
       // Assert
-      wrong
+      uuids
       |> should
-      |> be_equal(0)
-      |> or_fail_with("Expected 0 values that change")
+      |> survive_uppercase_text_round_trip()
+      |> or_fail_with("Expected each UUID back from uppercase text")
     }),
     it("10,000 random values come back from the URN form", fn() {
       // Arrange
       let seed = new_seed()
       println("seed for the URN form: " <> int.to_string(seed))
-      let uuids =
-        random_blocks(seed, 10_000)
-        |> map(fn(bytes) { unwrap(from_bit_array(bytes), nil) })
-
-      // Act
-      let wrong = count(uuids, fn(uuid) { from_urn(to_urn(uuid)) != Ok(uuid) })
+      let uuids = random_uuids(seed, 10_000)
 
       // Assert
-      wrong
+      uuids
       |> should
-      |> be_equal(0)
-      |> or_fail_with("Expected 0 values that change")
+      |> survive_urn_round_trip()
+      |> or_fail_with("Expected each UUID back from the URN form")
     }),
     it("10,000 random values come back from the uppercase URN form", fn() {
       // Arrange
       let seed = new_seed()
       println("seed for the uppercase URN form: " <> int.to_string(seed))
-      let uuids =
-        random_blocks(seed, 10_000)
-        |> map(fn(bytes) { unwrap(from_bit_array(bytes), nil) })
-
-      // Act
-      let wrong =
-        count(uuids, fn(uuid) { from_urn(uppercase(to_urn(uuid))) != Ok(uuid) })
+      let uuids = random_uuids(seed, 10_000)
 
       // Assert
-      wrong
+      uuids
       |> should
-      |> be_equal(0)
-      |> or_fail_with("Expected 0 values that change")
+      |> survive_uppercase_urn_round_trip()
+      |> or_fail_with("Expected each UUID back from the uppercase URN form")
     }),
   ]
 }

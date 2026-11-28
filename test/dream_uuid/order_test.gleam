@@ -1,20 +1,26 @@
 //// The order of v7, v1 and v6: bursts, 16 processes at the same time, a
 //// clock that goes back, and the shared state of the Erlang side.
 
-import dream_test/matchers.{be_equal, or_fail_with, should}
+import dream_test/matchers.{
+  be_between, be_equal, be_some, be_true, have_length, or_fail_with, should,
+}
 import dream_test/suite.{type TestSuite}
 import dream_test/unit.{type UnitNode, describe, group, it}
 import dream_uuid.{
   Rfc, V1, V6, V7, node, unix_milliseconds, v1, v1_at_clock, v6, v6_at_clock, v7,
   v7_at_clock, variant, version,
 }
-import dream_uuid/support.{
-  all, make_in_processes, make_many, out_of_order, system_time_milliseconds,
-  unique_count,
-}
-import gleam/int.{absolute_value, bitwise_and}
-import gleam/list.{count, flatten}
-import gleam/option.{None, Some}
+import fixtures/make_in_processes.{make_in_processes}
+import fixtures/make_many.{make_many}
+import fixtures/system_time_milliseconds.{system_time_milliseconds}
+import gleam/list.{flatten}
+import matchers/all_have_multicast_node.{all_have_multicast_node}
+import matchers/be_all_different.{be_all_different}
+import matchers/be_all_the_same.{be_all_the_same}
+import matchers/be_ascending.{be_ascending}
+import matchers/be_each_ascending.{be_each_ascending}
+import matchers/have_multicast_node.{have_multicast_node}
+import matchers/have_time_at_or_after.{have_time_at_or_after}
 
 pub fn tests() -> TestSuite {
   describe("the order of v7, v1 and v6", [
@@ -23,39 +29,32 @@ pub fn tests() -> TestSuite {
         // Arrange
         let uuids = make_many(v7, 100_000)
 
-        // Act
-        let wrong = out_of_order(uuids)
-
         // Assert
-        wrong
+        uuids
         |> should
-        |> be_equal(0)
-        |> or_fail_with("Expected 0 neighbours out of order")
+        |> be_ascending()
+        |> or_fail_with("Expected each v7 UUID after the one before it")
       }),
       it("16 processes of 20,000 v7 give 320,000 different UUIDs", fn() {
         // Arrange
         let lists = make_in_processes(v7, 16, 20_000)
 
-        // Act
-        let different = unique_count(all(lists))
-
         // Assert
-        different
+        flatten(lists)
         |> should
-        |> be_equal(320_000)
+        |> have_length(320_000)
+        |> be_all_different()
         |> or_fail_with("Expected 320,000 different UUIDs")
       }),
-      it("the list of each of 16 processes ascends", fn() {
+      it("the list of each of 16 v7 processes ascends", fn() {
         // Arrange
         let lists = make_in_processes(v7, 16, 20_000)
 
-        // Act
-        let ascending = count(lists, fn(uuids) { out_of_order(uuids) == 0 })
-
         // Assert
-        ascending
+        lists
         |> should
-        |> be_equal(16)
+        |> have_length(16)
+        |> be_each_ascending()
         |> or_fail_with("Expected 16 ascending lists")
       }),
     ]),
@@ -64,39 +63,32 @@ pub fn tests() -> TestSuite {
         // Arrange
         let uuids = make_many(v6, 100_000)
 
-        // Act
-        let wrong = out_of_order(uuids)
-
         // Assert
-        wrong
+        uuids
         |> should
-        |> be_equal(0)
-        |> or_fail_with("Expected 0 neighbours out of order")
+        |> be_ascending()
+        |> or_fail_with("Expected each v6 UUID after the one before it")
       }),
       it("16 processes of 20,000 v6 give 320,000 different UUIDs", fn() {
         // Arrange
         let lists = make_in_processes(v6, 16, 20_000)
 
-        // Act
-        let different = unique_count(all(lists))
-
         // Assert
-        different
+        flatten(lists)
         |> should
-        |> be_equal(320_000)
+        |> have_length(320_000)
+        |> be_all_different()
         |> or_fail_with("Expected 320,000 different UUIDs")
       }),
-      it("the list of each of 16 processes ascends", fn() {
+      it("the list of each of 16 v6 processes ascends", fn() {
         // Arrange
         let lists = make_in_processes(v6, 16, 20_000)
 
-        // Act
-        let ascending = count(lists, fn(uuids) { out_of_order(uuids) == 0 })
-
         // Assert
-        ascending
+        lists
         |> should
-        |> be_equal(16)
+        |> have_length(16)
+        |> be_each_ascending()
         |> or_fail_with("Expected 16 ascending lists")
       }),
     ]),
@@ -105,26 +97,22 @@ pub fn tests() -> TestSuite {
         // Arrange
         let uuids = flatten(make_many(fn() { [v1(), v6()] }, 50_000))
 
-        // Act
-        let different = unique_count(uuids)
-
         // Assert
-        different
+        uuids
         |> should
-        |> be_equal(100_000)
+        |> have_length(100_000)
+        |> be_all_different()
         |> or_fail_with("Expected 100,000 different UUIDs")
       }),
       it("16 processes of 20,000 v1 UUIDs give 320,000 different UUIDs", fn() {
         // Arrange
         let lists = make_in_processes(v1, 16, 20_000)
 
-        // Act
-        let different = unique_count(all(lists))
-
         // Assert
-        different
+        flatten(lists)
         |> should
-        |> be_equal(320_000)
+        |> have_length(320_000)
+        |> be_all_different()
         |> or_fail_with("Expected 320,000 different UUIDs")
       }),
     ]),
@@ -148,10 +136,10 @@ fn rollback_tests() -> List(UnitNode) {
       ]
 
       // Assert
-      out_of_order(uuids)
+      uuids
       |> should
-      |> be_equal(0)
-      |> or_fail_with("Expected 0 neighbours out of order")
+      |> be_ascending()
+      |> or_fail_with("Expected each v7 UUID after the one before it")
     }),
     it("v1 and v6 ascend when the clock goes back about one hour", fn() {
       // Arrange
@@ -166,10 +154,10 @@ fn rollback_tests() -> List(UnitNode) {
       ]
 
       // Assert
-      out_of_order(uuids)
+      uuids
       |> should
-      |> be_equal(0)
-      |> or_fail_with("Expected 0 neighbours out of order")
+      |> be_ascending()
+      |> or_fail_with("Expected each v6 UUID after the one before it")
     }),
     it("v1 gets a later time than a v6 when the clock goes back", fn() {
       // Arrange
@@ -180,12 +168,9 @@ fn rollback_tests() -> List(UnitNode) {
       let second = v1_at_clock(high - 9, low)
 
       // Assert
-      case unix_milliseconds(first), unix_milliseconds(second) {
-        Some(a), Some(b) -> b >= a
-        None, None | None, Some(_) | Some(_), None -> False
-      }
+      second
       |> should
-      |> be_equal(True)
+      |> have_time_at_or_after(first)
       |> or_fail_with("Expected the v1 time at or after the v6 time")
     }),
   ]
@@ -223,11 +208,9 @@ fn field_tests() -> List(UnitNode) {
 
         // Assert
         found
-        |> option.map(fn(milliseconds) {
-          absolute_value(milliseconds - now) < 1000
-        })
         |> should
-        |> be_equal(Some(True))
+        |> be_some()
+        |> be_between(now - 1000, now + 1000)
         |> or_fail_with("Expected a time within one second of the clock")
       }),
     ]),
@@ -261,11 +244,9 @@ fn field_tests() -> List(UnitNode) {
 
         // Assert
         found
-        |> option.map(fn(milliseconds) {
-          absolute_value(milliseconds - now) < 1000
-        })
         |> should
-        |> be_equal(Some(True))
+        |> be_some()
+        |> be_between(now - 1000, now + 1000)
         |> or_fail_with("Expected a time within one second of the clock")
       }),
     ]),
@@ -299,63 +280,49 @@ fn field_tests() -> List(UnitNode) {
 
         // Assert
         found
-        |> option.map(fn(milliseconds) {
-          absolute_value(milliseconds - now) < 1000
-        })
         |> should
-        |> be_equal(Some(True))
+        |> be_some()
+        |> be_between(now - 1000, now + 1000)
         |> or_fail_with("Expected a time within one second of the clock")
       }),
     ]),
     it("the node of v1 has the multicast bit", fn() {
-      // Act
-      let found = node(v1())
-
       // Assert
-      found
-      |> option.map(bitwise_and(_, 0x010000000000))
+      v1()
       |> should
-      |> be_equal(Some(0x010000000000))
+      |> have_multicast_node()
       |> or_fail_with("Expected the multicast bit")
     }),
     it("1,000 v6 UUIDs all have the multicast bit", fn() {
       // Arrange
-      let nodes = make_many(fn() { node(v6()) }, 1000)
-
-      // Act
-      let found =
-        count(nodes, fn(found) {
-          case found {
-            Some(value) -> bitwise_and(value, 0x010000000000) != 0
-            None -> False
-          }
-        })
+      let uuids = make_many(v6, 1000)
 
       // Assert
-      found |> should |> be_equal(1000) |> or_fail_with("Expected 1,000")
+      uuids
+      |> should
+      |> all_have_multicast_node()
+      |> or_fail_with("Expected the multicast bit in each node")
     }),
-    it("1,000 v6 UUIDs have about 1,000 different nodes", fn() {
+    it("1,000 v6 UUIDs have 1,000 different nodes", fn() {
       // Arrange
       let nodes = make_many(fn() { node(v6()) }, 1000)
 
-      // Act
-      let different = unique_count(nodes)
-
       // Assert
-      different
+      nodes
       |> should
-      |> be_equal(1000)
+      |> have_length(1000)
+      |> be_all_different()
       |> or_fail_with("Expected 1,000 different nodes")
     }),
     it("1,000 v1 UUIDs share one node", fn() {
       // Arrange
       let nodes = make_many(fn() { node(v1()) }, 1000)
 
-      // Act
-      let different = unique_count(nodes)
-
       // Assert
-      different |> should |> be_equal(1) |> or_fail_with("Expected 1 node")
+      nodes
+      |> should
+      |> be_all_the_same()
+      |> or_fail_with("Expected one node")
     }),
   ]
 }
@@ -374,7 +341,7 @@ fn state_tests() -> List(UnitNode) {
       let kept = init_keeps_state()
 
       // Assert
-      kept |> should |> be_equal(True) |> or_fail_with("Expected True")
+      kept |> should |> be_true() |> or_fail_with("Expected True")
     }),
   ]
 }

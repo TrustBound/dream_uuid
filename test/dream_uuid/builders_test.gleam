@@ -1,17 +1,21 @@
 //// The random generator v4, and the builders with their exact errors.
 
-import dream_test/matchers.{be_equal, or_fail_with, should}
+import dream_test/matchers.{
+  be_equal, be_error, be_ok, have_length, or_fail_with, should,
+}
 import dream_test/suite.{type TestSuite}
 import dream_test/unit.{type UnitNode, describe, group, it}
 import dream_uuid.{
   ClockSequence, FieldOutOfRange, FieldWrongSize, GregorianTimestamp, Node,
   RandA, RandB, Rfc, SizeError, UnixMilliseconds, V4, V7, unix_milliseconds,
-  v1_from, v4, v4_from, v6_from, v7_at, v7_from, v8, variant, version,
+  v1_from, v4, v4_from, v6_from, v7_at, v7_from, v8, version,
 }
-import dream_uuid/support.{make_many, unique_count}
-import gleam/list.{count}
+import fixtures/make_many.{make_many}
 import gleam/option.{Some}
 import gleam/result
+import matchers/all_have_variant.{all_have_variant}
+import matchers/all_have_version.{all_have_version}
+import matchers/be_all_different.{be_all_different}
 
 const timestamp = <<0x1EC9414:28, 0xC232AB00:32>>
 
@@ -30,34 +34,32 @@ fn v4_tests() -> List(UnitNode) {
       // Arrange
       let uuids = make_many(v4, 10_000)
 
-      // Act
-      let different = unique_count(uuids)
-
       // Assert
-      different
+      uuids
       |> should
-      |> be_equal(10_000)
+      |> have_length(10_000)
+      |> be_all_different()
       |> or_fail_with("Expected 10,000 different UUIDs")
     }),
     it("10,000 v4 UUIDs all have the version V4", fn() {
       // Arrange
       let uuids = make_many(v4, 10_000)
 
-      // Act
-      let found = count(uuids, fn(uuid) { version(uuid) == V4 })
-
       // Assert
-      found |> should |> be_equal(10_000) |> or_fail_with("Expected 10,000")
+      uuids
+      |> should
+      |> all_have_version(V4)
+      |> or_fail_with("Expected the version V4 for each UUID")
     }),
     it("10,000 v4 UUIDs all have the variant Rfc", fn() {
       // Arrange
       let uuids = make_many(v4, 10_000)
 
-      // Act
-      let found = count(uuids, fn(uuid) { variant(uuid) == Rfc })
-
       // Assert
-      found |> should |> be_equal(10_000) |> or_fail_with("Expected 10,000")
+      uuids
+      |> should
+      |> all_have_variant(Rfc)
+      |> or_fail_with("Expected the variant Rfc for each UUID")
     }),
   ]
 }
@@ -71,7 +73,8 @@ fn size_tests() -> List(UnitNode) {
       // Assert
       result
       |> should
-      |> be_equal(Error(SizeError(128, 120)))
+      |> be_error()
+      |> be_equal(SizeError(128, 120))
       |> or_fail_with("Expected SizeError(128, 120)")
     }),
     it("v4_from gives SizeError(128, 136)", fn() {
@@ -81,7 +84,8 @@ fn size_tests() -> List(UnitNode) {
       // Assert
       result
       |> should
-      |> be_equal(Error(SizeError(128, 136)))
+      |> be_error()
+      |> be_equal(SizeError(128, 136))
       |> or_fail_with("Expected SizeError(128, 136)")
     }),
     it("v8 gives SizeError(128, 120)", fn() {
@@ -91,7 +95,8 @@ fn size_tests() -> List(UnitNode) {
       // Assert
       result
       |> should
-      |> be_equal(Error(SizeError(128, 120)))
+      |> be_error()
+      |> be_equal(SizeError(128, 120))
       |> or_fail_with("Expected SizeError(128, 120)")
     }),
     it("v8 gives SizeError(128, 127)", fn() {
@@ -101,7 +106,8 @@ fn size_tests() -> List(UnitNode) {
       // Assert
       result
       |> should
-      |> be_equal(Error(SizeError(128, 127)))
+      |> be_error()
+      |> be_equal(SizeError(128, 127))
       |> or_fail_with("Expected SizeError(128, 127)")
     }),
   ]
@@ -116,7 +122,8 @@ fn v7_at_tests() -> List(UnitNode) {
       // Assert
       found
       |> should
-      |> be_equal(Ok(Some(1_645_557_742_000)))
+      |> be_ok()
+      |> be_equal(Some(1_645_557_742_000))
       |> or_fail_with("Expected Ok(Some(1645557742000))")
     }),
     it("v7_at gives the version V7", fn() {
@@ -124,7 +131,11 @@ fn v7_at_tests() -> List(UnitNode) {
       let found = v7_at(0) |> result.map(version)
 
       // Assert
-      found |> should |> be_equal(Ok(V7)) |> or_fail_with("Expected Ok(V7)")
+      found
+      |> should
+      |> be_ok()
+      |> be_equal(V7)
+      |> or_fail_with("Expected Ok(V7)")
     }),
     it("v7_at takes the last millisecond of 48 bits", fn() {
       // Act
@@ -133,7 +144,8 @@ fn v7_at_tests() -> List(UnitNode) {
       // Assert
       found
       |> should
-      |> be_equal(Ok(Some(0xFFFFFFFFFFFF)))
+      |> be_ok()
+      |> be_equal(Some(0xFFFFFFFFFFFF))
       |> or_fail_with("Expected Ok(Some(0xFFFFFFFFFFFF))")
     }),
     it("v7_at(-1) gives FieldOutOfRange(UnixMilliseconds, -1)", fn() {
@@ -143,7 +155,8 @@ fn v7_at_tests() -> List(UnitNode) {
       // Assert
       result
       |> should
-      |> be_equal(Error(FieldOutOfRange(UnixMilliseconds, -1)))
+      |> be_error()
+      |> be_equal(FieldOutOfRange(UnixMilliseconds, -1))
       |> or_fail_with("Expected FieldOutOfRange(UnixMilliseconds, -1)")
     }),
     it(
@@ -155,7 +168,8 @@ fn v7_at_tests() -> List(UnitNode) {
         // Assert
         result
         |> should
-        |> be_equal(Error(FieldOutOfRange(UnixMilliseconds, 0x1000000000000)))
+        |> be_error()
+        |> be_equal(FieldOutOfRange(UnixMilliseconds, 0x1000000000000))
         |> or_fail_with(
           "Expected FieldOutOfRange(UnixMilliseconds, 0x1000000000000)",
         )
@@ -173,7 +187,8 @@ fn field_tests() -> List(UnitNode) {
       // Assert
       result
       |> should
-      |> be_equal(Error(FieldOutOfRange(UnixMilliseconds, -1)))
+      |> be_error()
+      |> be_equal(FieldOutOfRange(UnixMilliseconds, -1))
       |> or_fail_with("Expected FieldOutOfRange(UnixMilliseconds, -1)")
     }),
     it(
@@ -185,7 +200,8 @@ fn field_tests() -> List(UnitNode) {
         // Assert
         result
         |> should
-        |> be_equal(Error(FieldOutOfRange(UnixMilliseconds, -1)))
+        |> be_error()
+        |> be_equal(FieldOutOfRange(UnixMilliseconds, -1))
         |> or_fail_with("Expected FieldOutOfRange(UnixMilliseconds, -1)")
       },
     ),
@@ -196,7 +212,8 @@ fn field_tests() -> List(UnitNode) {
       // Assert
       result
       |> should
-      |> be_equal(Error(FieldOutOfRange(RandA, 0x1000)))
+      |> be_error()
+      |> be_equal(FieldOutOfRange(RandA, 0x1000))
       |> or_fail_with("Expected FieldOutOfRange(RandA, 0x1000)")
     }),
     it(
@@ -208,7 +225,8 @@ fn field_tests() -> List(UnitNode) {
         // Assert
         result
         |> should
-        |> be_equal(Error(FieldWrongSize(RandB, 62, 61)))
+        |> be_error()
+        |> be_equal(FieldWrongSize(RandB, 62, 61))
         |> or_fail_with("Expected FieldWrongSize(RandB, 62, 61)")
       },
     ),
@@ -221,7 +239,8 @@ fn field_tests() -> List(UnitNode) {
         // Assert
         result
         |> should
-        |> be_equal(Error(FieldWrongSize(GregorianTimestamp, 60, 59)))
+        |> be_error()
+        |> be_equal(FieldWrongSize(GregorianTimestamp, 60, 59))
         |> or_fail_with("Expected FieldWrongSize(GregorianTimestamp, 60, 59)")
       },
     ),
@@ -234,7 +253,8 @@ fn field_tests() -> List(UnitNode) {
         // Assert
         result
         |> should
-        |> be_equal(Error(FieldWrongSize(GregorianTimestamp, 60, 64)))
+        |> be_error()
+        |> be_equal(FieldWrongSize(GregorianTimestamp, 60, 64))
         |> or_fail_with("Expected FieldWrongSize(GregorianTimestamp, 60, 64)")
       },
     ),
@@ -247,7 +267,8 @@ fn field_tests() -> List(UnitNode) {
         // Assert
         result
         |> should
-        |> be_equal(Error(FieldOutOfRange(ClockSequence, 0x4000)))
+        |> be_error()
+        |> be_equal(FieldOutOfRange(ClockSequence, 0x4000))
         |> or_fail_with("Expected FieldOutOfRange(ClockSequence, 0x4000)")
       },
     ),
@@ -260,7 +281,8 @@ fn field_tests() -> List(UnitNode) {
         // Assert
         result
         |> should
-        |> be_equal(Error(FieldOutOfRange(ClockSequence, -1)))
+        |> be_error()
+        |> be_equal(FieldOutOfRange(ClockSequence, -1))
         |> or_fail_with("Expected FieldOutOfRange(ClockSequence, -1)")
       },
     ),
@@ -273,7 +295,8 @@ fn field_tests() -> List(UnitNode) {
         // Assert
         result
         |> should
-        |> be_equal(Error(FieldOutOfRange(Node, 0x1000000000000)))
+        |> be_error()
+        |> be_equal(FieldOutOfRange(Node, 0x1000000000000))
         |> or_fail_with("Expected FieldOutOfRange(Node, 0x1000000000000)")
       },
     ),
