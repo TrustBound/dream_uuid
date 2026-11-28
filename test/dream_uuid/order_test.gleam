@@ -1,273 +1,383 @@
 //// The order of v7, v1 and v6: bursts, 16 processes at the same time, a
 //// clock that goes back, and the shared state of the Erlang side.
 
-import dream_test/matchers.{be_equal, or_fail_with, should}
+import dream_test/matchers.{
+  be_between, be_equal, be_some, be_true, have_length, or_fail_with, should,
+}
 import dream_test/suite.{type TestSuite}
 import dream_test/unit.{type UnitNode, describe, group, it}
 import dream_uuid.{
-  type Uuid, Rfc, V1, V6, V7, node, unix_milliseconds, v1, v1_at_clock, v6,
-  v6_at_clock, v7, v7_at_clock, variant, version,
+  Rfc, V1, V6, V7, node, unix_milliseconds, v1, v1_at_clock, v6, v6_at_clock, v7,
+  v7_at_clock, variant, version,
 }
-import dream_uuid/support.{
-  all, make_in_processes, make_many, out_of_order, system_time_milliseconds,
-  unique_count,
-}
-import gleam/int.{absolute_value, bitwise_and}
-import gleam/list.{append, count, flatten}
-import gleam/option.{None, Some}
+import fixtures/make_in_processes.{make_in_processes}
+import fixtures/make_many.{make_many}
+import fixtures/system_time_milliseconds.{system_time_milliseconds}
+import gleam/list.{flatten}
+import matchers/all_have_multicast_node.{all_have_multicast_node}
+import matchers/be_all_different.{be_all_different}
+import matchers/be_all_the_same.{be_all_the_same}
+import matchers/be_ascending.{be_ascending}
+import matchers/be_each_ascending.{be_each_ascending}
+import matchers/have_multicast_node.{have_multicast_node}
+import matchers/have_time_at_or_after.{have_time_at_or_after}
 
 pub fn tests() -> TestSuite {
-  describe("the order of v7, v1 and v6", [
-    group("v7", generator_tests("v7", v7)),
-    group("v6", generator_tests("v6", v6)),
-    group("v1 and v6 together", [
-      it("100,000 v1 and v6 UUIDs from one process are all different", fn() {
-        // Arrange
-        let uuids = flatten(make_many(fn() { [v1(), v6()] }, 50_000))
+  describe("the order of time-based UUIDs", [
+    group("time-ordered UUIDs", [
+      it(
+        "100,000 time-ordered UUIDs from one process come out in ascending order",
+        fn() {
+          // Arrange
+          let uuids = make_many(v7, 100_000)
 
-        // Act
-        let different = unique_count(uuids)
+          // Assert
+          uuids
+          |> should
+          |> be_ascending()
+          |> or_fail_with("Expected each v7 UUID after the one before it")
+        },
+      ),
+      it(
+        "many processes making time-ordered UUIDs at once never make the same one",
+        fn() {
+          // Arrange
+          let lists = make_in_processes(v7, 16, 20_000)
 
-        // Assert
-        different
-        |> should
-        |> be_equal(100_000)
-        |> or_fail_with("Expected 100,000 different UUIDs")
-      }),
-      it("16 processes of 20,000 v1 UUIDs give 320,000 different UUIDs", fn() {
-        // Arrange
-        let lists = make_in_processes(v1, 16, 20_000)
+          // Assert
+          flatten(lists)
+          |> should
+          |> have_length(320_000)
+          |> be_all_different()
+          |> or_fail_with("Expected 320,000 different UUIDs")
+        },
+      ),
+      it(
+        "each of many processes making time-ordered UUIDs sees its own UUIDs ascend",
+        fn() {
+          // Arrange
+          let lists = make_in_processes(v7, 16, 20_000)
 
-        // Act
-        let different = unique_count(all(lists))
-
-        // Assert
-        different
-        |> should
-        |> be_equal(320_000)
-        |> or_fail_with("Expected 320,000 different UUIDs")
-      }),
+          // Assert
+          lists
+          |> should
+          |> have_length(16)
+          |> be_each_ascending()
+          |> or_fail_with("Expected 16 ascending lists")
+        },
+      ),
     ]),
-    group("a clock that goes back", rollback_tests()),
-    group("fields", field_tests()),
-    group("the shared state", state_tests()),
+    group("version 6 UUIDs", [
+      it(
+        "100,000 version 6 UUIDs from one process come out in ascending order",
+        fn() {
+          // Arrange
+          let uuids = make_many(v6, 100_000)
+
+          // Assert
+          uuids
+          |> should
+          |> be_ascending()
+          |> or_fail_with("Expected each v6 UUID after the one before it")
+        },
+      ),
+      it(
+        "many processes making version 6 UUIDs at once never make the same one",
+        fn() {
+          // Arrange
+          let lists = make_in_processes(v6, 16, 20_000)
+
+          // Assert
+          flatten(lists)
+          |> should
+          |> have_length(320_000)
+          |> be_all_different()
+          |> or_fail_with("Expected 320,000 different UUIDs")
+        },
+      ),
+      it(
+        "each of many processes making version 6 UUIDs sees its own UUIDs ascend",
+        fn() {
+          // Arrange
+          let lists = make_in_processes(v6, 16, 20_000)
+
+          // Assert
+          lists
+          |> should
+          |> have_length(16)
+          |> be_each_ascending()
+          |> or_fail_with("Expected 16 ascending lists")
+        },
+      ),
+    ]),
+    group("version 1 and version 6 UUIDs together", [
+      it(
+        "100,000 version 1 and version 6 UUIDs from one process are all different",
+        fn() {
+          // Arrange
+          let uuids = flatten(make_many(fn() { [v1(), v6()] }, 50_000))
+
+          // Assert
+          uuids
+          |> should
+          |> have_length(100_000)
+          |> be_all_different()
+          |> or_fail_with("Expected 100,000 different UUIDs")
+        },
+      ),
+      it(
+        "many processes making version 1 UUIDs at once never make the same one",
+        fn() {
+          // Arrange
+          let lists = make_in_processes(v1, 16, 20_000)
+
+          // Assert
+          flatten(lists)
+          |> should
+          |> have_length(320_000)
+          |> be_all_different()
+          |> or_fail_with("Expected 320,000 different UUIDs")
+        },
+      ),
+    ]),
+    group("a system clock that goes back", rollback_tests()),
+    group("the fields of new UUIDs", field_tests()),
+    group("the state shared between processes", state_tests()),
   ])
-}
-
-fn generator_tests(name: String, make: fn() -> Uuid) -> List(UnitNode) {
-  [
-    it("100,000 " <> name <> " UUIDs from one process ascend", fn() {
-      // Arrange
-      let uuids = make_many(make, 100_000)
-
-      // Act
-      let wrong = out_of_order(uuids)
-
-      // Assert
-      wrong
-      |> should
-      |> be_equal(0)
-      |> or_fail_with("Expected 0 neighbours out of order")
-    }),
-    it(
-      "16 processes of 20,000 " <> name <> " give 320,000 different UUIDs",
-      fn() {
-        // Arrange
-        let lists = make_in_processes(make, 16, 20_000)
-
-        // Act
-        let different = unique_count(all(lists))
-
-        // Assert
-        different
-        |> should
-        |> be_equal(320_000)
-        |> or_fail_with("Expected 320,000 different UUIDs")
-      },
-    ),
-    it("the list of each of 16 processes ascends", fn() {
-      // Arrange
-      let lists = make_in_processes(make, 16, 20_000)
-
-      // Act
-      let ascending = count(lists, fn(uuids) { out_of_order(uuids) == 0 })
-
-      // Assert
-      ascending
-      |> should
-      |> be_equal(16)
-      |> or_fail_with("Expected 16 ascending lists")
-    }),
-  ]
 }
 
 fn rollback_tests() -> List(UnitNode) {
   [
-    it("v7 ascends when the clock goes back one hour and comes again", fn() {
-      // Arrange
-      let now = system_time_milliseconds()
+    it(
+      "time-ordered UUIDs keep their order when the system clock goes back",
+      fn() {
+        // Arrange
+        let now = system_time_milliseconds()
 
-      // Act
-      let uuids = [
-        v7_at_clock(now, 0),
-        v7_at_clock(now - 3_600_000, 0),
-        v7_at_clock(now, 0),
-      ]
+        // Act
+        let uuids = [
+          v7_at_clock(now, 0),
+          v7_at_clock(now - 3_600_000, 0),
+          v7_at_clock(now, 0),
+        ]
 
-      // Assert
-      out_of_order(uuids)
-      |> should
-      |> be_equal(0)
-      |> or_fail_with("Expected 0 neighbours out of order")
-    }),
-    it("v1 and v6 ascend when the clock goes back about one hour", fn() {
-      // Arrange
-      let #(high, low) = gregorian_now()
+        // Assert
+        uuids
+        |> should
+        |> be_ascending()
+        |> or_fail_with("Expected each v7 UUID after the one before it")
+      },
+    ),
+    it(
+      "version 1 and version 6 UUIDs keep their order when the system clock goes back",
+      fn() {
+        // Arrange
+        let #(high, low) = gregorian_now()
 
-      // Act
-      // 9 times 2^32 steps of 100 ns is about 64 minutes.
-      let uuids = [
-        v6_at_clock(high, low),
-        v6_at_clock(high - 9, low),
-        v6_at_clock(high, low),
-      ]
+        // Act
+        // 9 times 2^32 steps of 100 ns is about 64 minutes.
+        let uuids = [
+          v6_at_clock(high, low),
+          v6_at_clock(high - 9, low),
+          v6_at_clock(high, low),
+        ]
 
-      // Assert
-      out_of_order(uuids)
-      |> should
-      |> be_equal(0)
-      |> or_fail_with("Expected 0 neighbours out of order")
-    }),
-    it("v1 gets a later time than a v6 when the clock goes back", fn() {
-      // Arrange
-      let #(high, low) = gregorian_now()
-      let first = v6_at_clock(high, low)
+        // Assert
+        uuids
+        |> should
+        |> be_ascending()
+        |> or_fail_with("Expected each v6 UUID after the one before it")
+      },
+    ),
+    it(
+      "a version 1 UUID gets a later time than a version 6 UUID when the system clock goes back",
+      fn() {
+        // Arrange
+        let #(high, low) = gregorian_now()
+        let first = v6_at_clock(high, low)
 
-      // Act
-      let second = v1_at_clock(high - 9, low)
+        // Act
+        let second = v1_at_clock(high - 9, low)
 
-      // Assert
-      case unix_milliseconds(first), unix_milliseconds(second) {
-        Some(a), Some(b) -> b >= a
-        None, None | None, Some(_) | Some(_), None -> False
-      }
-      |> should
-      |> be_equal(True)
-      |> or_fail_with("Expected the v1 time at or after the v6 time")
-    }),
+        // Assert
+        second
+        |> should
+        |> have_time_at_or_after(first)
+        |> or_fail_with("Expected the v1 time at or after the v6 time")
+      },
+    ),
   ]
 }
 
 fn field_tests() -> List(UnitNode) {
   [
-    #("v7", v7, V7),
-    #("v6", v6, V6),
-    #("v1", v1, V1),
-  ]
-  |> list.map(fn(example) {
-    let #(name, make, expected) = example
-    group(name, [
-      it("has its version", fn() {
+    group("a time-ordered UUID", [
+      it("reports its version", fn() {
         // Act
-        let found = version(make())
+        let found = version(v7())
 
         // Assert
-        found |> should |> be_equal(expected) |> or_fail_with("Wrong version")
+        found
+        |> should
+        |> be_equal(V7)
+        |> or_fail_with("Expected V7")
       }),
-      it("has the variant Rfc", fn() {
+      it("uses the standard layout", fn() {
         // Act
-        let found = variant(make())
+        let found = variant(v7())
 
         // Assert
-        found |> should |> be_equal(Rfc) |> or_fail_with("Expected Rfc")
+        found
+        |> should
+        |> be_equal(Rfc)
+        |> or_fail_with("Expected Rfc")
       }),
       it("has a time within one second of the clock", fn() {
         // Arrange
         let now = system_time_milliseconds()
 
         // Act
-        let found = unix_milliseconds(make())
+        let found = unix_milliseconds(v7())
 
         // Assert
         found
-        |> option.map(fn(milliseconds) {
-          absolute_value(milliseconds - now) < 1000
-        })
         |> should
-        |> be_equal(Some(True))
+        |> be_some()
+        |> be_between(now - 1000, now + 1000)
         |> or_fail_with("Expected a time within one second of the clock")
       }),
-    ])
-  })
-  |> append([
-    it("the node of v1 has the multicast bit", fn() {
-      // Act
-      let found = node(v1())
+    ]),
+    group("a version 6 UUID", [
+      it("reports its version", fn() {
+        // Act
+        let found = version(v6())
 
+        // Assert
+        found
+        |> should
+        |> be_equal(V6)
+        |> or_fail_with("Expected V6")
+      }),
+      it("uses the standard layout", fn() {
+        // Act
+        let found = variant(v6())
+
+        // Assert
+        found
+        |> should
+        |> be_equal(Rfc)
+        |> or_fail_with("Expected Rfc")
+      }),
+      it("has a time within one second of the clock", fn() {
+        // Arrange
+        let now = system_time_milliseconds()
+
+        // Act
+        let found = unix_milliseconds(v6())
+
+        // Assert
+        found
+        |> should
+        |> be_some()
+        |> be_between(now - 1000, now + 1000)
+        |> or_fail_with("Expected a time within one second of the clock")
+      }),
+    ]),
+    group("a version 1 UUID", [
+      it("reports its version", fn() {
+        // Act
+        let found = version(v1())
+
+        // Assert
+        found
+        |> should
+        |> be_equal(V1)
+        |> or_fail_with("Expected V1")
+      }),
+      it("uses the standard layout", fn() {
+        // Act
+        let found = variant(v1())
+
+        // Assert
+        found
+        |> should
+        |> be_equal(Rfc)
+        |> or_fail_with("Expected Rfc")
+      }),
+      it("has a time within one second of the clock", fn() {
+        // Arrange
+        let now = system_time_milliseconds()
+
+        // Act
+        let found = unix_milliseconds(v1())
+
+        // Assert
+        found
+        |> should
+        |> be_some()
+        |> be_between(now - 1000, now + 1000)
+        |> or_fail_with("Expected a time within one second of the clock")
+      }),
+    ]),
+    it("a version 1 UUID does not expose the machine's network address", fn() {
       // Assert
-      found
-      |> option.map(bitwise_and(_, 0x010000000000))
+      v1()
       |> should
-      |> be_equal(Some(0x010000000000))
+      |> have_multicast_node()
       |> or_fail_with("Expected the multicast bit")
     }),
-    it("1,000 v6 UUIDs all have the multicast bit", fn() {
+    it("version 6 UUIDs do not expose the machine's network address", fn() {
       // Arrange
-      let nodes = make_many(fn() { node(v6()) }, 1000)
-
-      // Act
-      let found =
-        count(nodes, fn(found) {
-          case found {
-            Some(value) -> bitwise_and(value, 0x010000000000) != 0
-            None -> False
-          }
-        })
+      let uuids = make_many(v6, 1000)
 
       // Assert
-      found |> should |> be_equal(1000) |> or_fail_with("Expected 1,000")
-    }),
-    it("1,000 v6 UUIDs have about 1,000 different nodes", fn() {
-      // Arrange
-      let nodes = make_many(fn() { node(v6()) }, 1000)
-
-      // Act
-      let different = unique_count(nodes)
-
-      // Assert
-      different
+      uuids
       |> should
-      |> be_equal(1000)
+      |> all_have_multicast_node()
+      |> or_fail_with("Expected the multicast bit in each node")
+    }),
+    it("1,000 version 6 UUIDs have 1,000 different nodes", fn() {
+      // Arrange
+      let nodes = make_many(fn() { node(v6()) }, 1000)
+
+      // Assert
+      nodes
+      |> should
+      |> have_length(1000)
+      |> be_all_different()
       |> or_fail_with("Expected 1,000 different nodes")
     }),
-    it("1,000 v1 UUIDs share one node", fn() {
+    it("1,000 version 1 UUIDs share one node", fn() {
       // Arrange
       let nodes = make_many(fn() { node(v1()) }, 1000)
 
-      // Act
-      let different = unique_count(nodes)
-
       // Assert
-      different |> should |> be_equal(1) |> or_fail_with("Expected 1 node")
+      nodes
+      |> should
+      |> be_all_the_same()
+      |> or_fail_with("Expected one node")
     }),
-  ])
+  ]
 }
 
 fn state_tests() -> List(UnitNode) {
   [
-    it("a lost exchange tries again from the value that won", fn() {
-      // Act
-      let found = advance_from_stale_value()
+    it(
+      "a process that loses the race for the next time tries again from the winner's value",
+      fn() {
+        // Act
+        let found = advance_from_stale_value()
 
-      // Assert
-      found |> should |> be_equal(11) |> or_fail_with("Expected 11")
-    }),
-    it("a second init keeps the state", fn() {
+        // Assert
+        found |> should |> be_equal(11) |> or_fail_with("Expected 11")
+      },
+    ),
+    it("starting the package a second time keeps the state", fn() {
       // Act
       let kept = init_keeps_state()
 
       // Assert
-      kept |> should |> be_equal(True) |> or_fail_with("Expected True")
+      kept |> should |> be_true() |> or_fail_with("Expected True")
     }),
   ]
 }
