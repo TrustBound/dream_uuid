@@ -1,7 +1,7 @@
 <div align="center">
   <img src="https://raw.githubusercontent.com/TrustBound/dream/main/ricky_and_lucy.png" alt="Ricky Moony and Lucy, a moon shaped mascot for Dream with the star shaped mascot for Gleam, each with cute cartoon eyes and a smile" width="200">
 
-<b>UUIDs for Gleam: all of RFC 9562, and each 128-bit value is valid</b>
+<b>Comprehensive UUID library for Gleam</b>
 
 </div>
 

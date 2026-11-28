@@ -1,6 +1,6 @@
 name = "dream_uuid"
 version = "1.0.0"
-description = "UUIDs for Gleam: all of RFC 9562, and each 128-bit value is valid"
+description = "Comprehensive UUID library for Gleam"
 licences = ["MIT"]
 gleam = ">= 1.19.2"
 repository = { type = "github", user = "TrustBound", repo = "dream_uuid" }
