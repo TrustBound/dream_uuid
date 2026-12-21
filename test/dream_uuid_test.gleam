@@ -9,8 +9,11 @@ import dream_test/reporters/progress
 import dream_test/runner.{
   default_timeout_ms, exit_on_failure, progress_reporter, results_reporters, run,
 }
+import dream_uuid/api_test
 import dream_uuid/builders_test
 import dream_uuid/bytes_test
+import dream_uuid/name/md5_test
+import dream_uuid/name/sha1_test
 import dream_uuid/name_test
 import dream_uuid/order_test
 import dream_uuid/snippets_test
@@ -24,6 +27,9 @@ pub fn main() -> Nil {
     bytes_test.tests(),
     text_test.tests(),
     name_test.tests(),
+    md5_test.tests(),
+    sha1_test.tests(),
+    api_test.tests(),
     builders_test.tests(),
     time_test.tests(),
     order_test.tests(),

@@ -1,7 +1,9 @@
 //// Values made by many processes at the same time.
 
 import fixtures/make_many.{make_many}
-import gleam/erlang/process.{type Subject, new_subject, receive, send, spawn}
+import gleam/erlang/process.{
+  type Pid, type Subject, new_subject, receive, send, spawn,
+}
 import gleam/list.{filter_map, map, repeat}
 
 /// The lists of `processes` processes that each make `count` values at the
@@ -22,13 +24,10 @@ fn start_maker(
   count: Int,
   subject: Subject(List(a)),
   _nothing: Nil,
-) -> process.Pid {
+) -> Pid {
   spawn(fn() { send(subject, make_many(make, count)) })
 }
 
-fn receive_list(
-  subject: Subject(List(a)),
-  _pid: process.Pid,
-) -> Result(List(a), Nil) {
+fn receive_list(subject: Subject(List(a)), _pid: Pid) -> Result(List(a), Nil) {
   receive(subject, 60_000)
 }

@@ -3,7 +3,7 @@
 import dream_test/types.{
   type MatchResult, AssertionFailure, CustomMatcherFailure, MatchFailed, MatchOk,
 }
-import dream_uuid.{type Uuid, from_string, to_string}
+import dream_uuid.{type Uuid, parse_string, to_string}
 import gleam/int
 import gleam/list.{filter, length, map, take}
 import gleam/option.{Some}
@@ -40,7 +40,7 @@ fn check(values: List(Uuid)) -> MatchResult(List(Uuid)) {
 }
 
 fn changes(uuid: Uuid) -> Bool {
-  from_string(uppercase(to_string(uuid))) != Ok(uuid)
+  parse_string(uppercase(to_string(uuid))) != Ok(uuid)
 }
 
 fn failure(actual: String, description: String) -> MatchResult(a) {

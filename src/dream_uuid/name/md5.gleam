@@ -11,6 +11,20 @@ import gleam/int.{
 
 /// The first 16 bytes of the MD5 digest of `data`, as four 32-bit words
 /// in big-endian order. `data` must be whole bytes.
+///  Use this to verify legacy UUID name inputs across runtimes.
+/// Use the UUID constructors for ordinary names.
+///
+/// ## Example
+///
+/// ### Check md5 <a href="https://github.com/TrustBound/dream_uuid/blob/2.0.0/test/snippets/api_md5.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+///
+/// ```gleam
+/// import dream_uuid/name/md5.{md5}
+///
+/// pub fn check_md5() -> Bool {
+///   md5(<<"abc":utf8>>) == #(0x90015098, 0x3cd24fb0, 0xd6963f7d, 0x28e17f72)
+/// }
+/// ```
 pub fn md5(data: BitArray) -> #(Int, Int, Int, Int) {
   let bits = bit_size(data)
   let zero_bits = { 55 - bits / 8 % 64 + 64 } % 64 * 8
@@ -157,7 +171,10 @@ fn step(
 ) -> Int {
   add(
     b,
-    rotate_left({ a + function(b, c, d) + x + constant } % 0x100000000, shift),
+    apply_left_rotation(
+      { a + function(b, c, d) + x + constant } % 0x100000000,
+      shift,
+    ),
   )
 }
 
@@ -185,7 +202,7 @@ fn add(x: Int, y: Int) -> Int {
   { x + y } % 0x100000000
 }
 
-fn rotate_left(x: Int, shift: Int) -> Int {
+fn apply_left_rotation(x: Int, shift: Int) -> Int {
   let kept = bitwise_and(x, bitwise_shift_left(1, 32 - shift) - 1)
   bitwise_or(
     bitwise_shift_left(kept, shift),

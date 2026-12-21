@@ -11,6 +11,21 @@ import gleam/int.{
 
 /// The SHA-1 digest of `data`, as five 32-bit words in big-endian order.
 /// `data` must be whole bytes.
+///  Use this to verify legacy UUID name inputs across runtimes.
+/// Use the UUID constructors for ordinary names.
+///
+/// ## Example
+///
+/// ### Check sha1 <a href="https://github.com/TrustBound/dream_uuid/blob/2.0.0/test/snippets/api_sha1.gleam"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+///
+/// ```gleam
+/// import dream_uuid/name/sha1.{sha1}
+///
+/// pub fn check_sha1() -> Bool {
+///   sha1(<<"abc":utf8>>)
+///   == #(0xa9993e36, 0x4706816a, 0xba3e2571, 0x7850c26c, 0x9cd0d89d)
+/// }
+/// ```
 pub fn sha1(data: BitArray) -> #(Int, Int, Int, Int, Int) {
   let bits = bit_size(data)
   let zero_bits = { 55 - bits / 8 % 64 + 64 } % 64 * 8
@@ -82,9 +97,10 @@ fn rounds(
       let #(w0, w1, w2, w3, w4, w5, w6, w7) = low
       let #(w8, w9, w10, w11, w12, w13, w14, w15) = high
       let #(mixed, constant) = function(round, b, c, d)
-      let temp = { rotate_left(a, 5) + mixed + e + constant + w0 } % 0x100000000
+      let temp =
+        { apply_left_rotation(a, 5) + mixed + e + constant + w0 } % 0x100000000
       let next =
-        rotate_left(
+        apply_left_rotation(
           bitwise_exclusive_or(
             bitwise_exclusive_or(w13, w8),
             bitwise_exclusive_or(w2, w0),
@@ -93,7 +109,7 @@ fn rounds(
         )
       rounds(
         round + 1,
-        #(temp, a, rotate_left(b, 30), c, d),
+        #(temp, a, apply_left_rotation(b, 30), c, d),
         #(w1, w2, w3, w4, w5, w6, w7, w8),
         #(w9, w10, w11, w12, w13, w14, w15, next),
       )
@@ -131,7 +147,7 @@ fn add(x: Int, y: Int) -> Int {
   { x + y } % 0x100000000
 }
 
-fn rotate_left(x: Int, shift: Int) -> Int {
+fn apply_left_rotation(x: Int, shift: Int) -> Int {
   let kept = bitwise_and(x, bitwise_shift_left(1, 32 - shift) - 1)
   bitwise_or(
     bitwise_shift_left(kept, shift),

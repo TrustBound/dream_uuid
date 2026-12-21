@@ -7,8 +7,8 @@ import dream_test/suite.{type TestSuite}
 import dream_test/unit.{type UnitNode, describe, group, it}
 import dream_uuid.{
   ClockSequence, FieldOutOfRange, FieldWrongSize, GregorianTimestamp, Node,
-  RandA, RandB, Rfc, SizeError, UnixMilliseconds, V4, V7, unix_milliseconds,
-  v1_from, v4, v4_from, v6_from, v7_at, v7_from, v8, version,
+  RandA, RandB, Rfc, SizeError, UnixMilliseconds, V4, V7, build_v1, build_v4,
+  build_v6, build_v7, create_v7_at, get_unix_milliseconds, v4, v8, version,
 }
 import fixtures/make_many.{make_many}
 import gleam/option.{Some}
@@ -31,7 +31,7 @@ pub fn tests() -> TestSuite {
 fn v4_tests() -> List(UnitNode) {
   [
     it("never makes the same random UUID twice", fn() {
-      // Arrange
+      // Act
       let uuids = make_many(v4, 10_000)
 
       // Assert
@@ -42,7 +42,7 @@ fn v4_tests() -> List(UnitNode) {
       |> or_fail_with("Expected 10,000 different UUIDs")
     }),
     it("reports every random UUID as version 4", fn() {
-      // Arrange
+      // Act
       let uuids = make_many(v4, 10_000)
 
       // Assert
@@ -52,7 +52,7 @@ fn v4_tests() -> List(UnitNode) {
       |> or_fail_with("Expected the version V4 for each UUID")
     }),
     it("gives every random UUID the standard layout", fn() {
-      // Arrange
+      // Act
       let uuids = make_many(v4, 10_000)
 
       // Assert
@@ -68,7 +68,7 @@ fn size_tests() -> List(UnitNode) {
   [
     it("refuses 15 bytes, because a UUID is 16", fn() {
       // Act
-      let result = v4_from(<<0:120>>)
+      let result = build_v4(<<0:120>>)
 
       // Assert
       result
@@ -79,7 +79,7 @@ fn size_tests() -> List(UnitNode) {
     }),
     it("refuses 17 bytes, because a UUID is 16", fn() {
       // Act
-      let result = v4_from(<<0:136>>)
+      let result = build_v4(<<0:136>>)
 
       // Assert
       result
@@ -117,7 +117,8 @@ fn v7_at_tests() -> List(UnitNode) {
   [
     it("keeps the time you give it", fn() {
       // Act
-      let found = v7_at(1_645_557_742_000) |> result.map(unix_milliseconds)
+      let found =
+        create_v7_at(1_645_557_742_000) |> result.map(get_unix_milliseconds)
 
       // Assert
       found
@@ -128,7 +129,7 @@ fn v7_at_tests() -> List(UnitNode) {
     }),
     it("makes a UUID that reports version 7", fn() {
       // Act
-      let found = v7_at(0) |> result.map(version)
+      let found = create_v7_at(0) |> result.map(version)
 
       // Assert
       found
@@ -139,7 +140,8 @@ fn v7_at_tests() -> List(UnitNode) {
     }),
     it("accepts the latest time that fits in 48 bits", fn() {
       // Act
-      let found = v7_at(0xFFFFFFFFFFFF) |> result.map(unix_milliseconds)
+      let found =
+        create_v7_at(0xFFFFFFFFFFFF) |> result.map(get_unix_milliseconds)
 
       // Assert
       found
@@ -150,7 +152,7 @@ fn v7_at_tests() -> List(UnitNode) {
     }),
     it("refuses a time before 1970", fn() {
       // Act
-      let result = v7_at(-1)
+      let result = create_v7_at(-1)
 
       // Assert
       result
@@ -161,7 +163,7 @@ fn v7_at_tests() -> List(UnitNode) {
     }),
     it("refuses a time too late to fit in 48 bits", fn() {
       // Act
-      let result = v7_at(0x1000000000000)
+      let result = create_v7_at(0x1000000000000)
 
       // Assert
       result
@@ -179,7 +181,7 @@ fn field_tests() -> List(UnitNode) {
   [
     it("refuses a time before 1970 when building from fields", fn() {
       // Act
-      let result = v7_from(-1, 0, <<0x18C4DC0C:30, 0x0C07398F:32>>)
+      let result = build_v7(-1, 0, <<0x18C4DC0C:30, 0x0C07398F:32>>)
 
       // Assert
       result
@@ -192,7 +194,7 @@ fn field_tests() -> List(UnitNode) {
       "names the time as the problem when the time and the random part are both wrong",
       fn() {
         // Act
-        let result = v7_from(-1, 0x1000, <<0x18C4DC0C:30, 0x0C07398F:32>>)
+        let result = build_v7(-1, 0x1000, <<0x18C4DC0C:30, 0x0C07398F:32>>)
 
         // Assert
         result
@@ -204,7 +206,7 @@ fn field_tests() -> List(UnitNode) {
     ),
     it("refuses a first random part that does not fit in 12 bits", fn() {
       // Act
-      let result = v7_from(0, 0x1000, <<0x18C4DC0C:30, 0x0C07398F:32>>)
+      let result = build_v7(0, 0x1000, <<0x18C4DC0C:30, 0x0C07398F:32>>)
 
       // Assert
       result
@@ -215,7 +217,7 @@ fn field_tests() -> List(UnitNode) {
     }),
     it("refuses a second random part that is one bit short", fn() {
       // Act
-      let result = v7_from(0, 0, <<0:61>>)
+      let result = build_v7(0, 0, <<0:61>>)
 
       // Assert
       result
@@ -226,7 +228,7 @@ fn field_tests() -> List(UnitNode) {
     }),
     it("refuses a version 1 time that is one bit short", fn() {
       // Act
-      let result = v1_from(<<0:59>>, 0, 0)
+      let result = build_v1(<<0:59>>, 0, 0)
 
       // Assert
       result
@@ -237,7 +239,7 @@ fn field_tests() -> List(UnitNode) {
     }),
     it("refuses a version 6 time that is four bits too long", fn() {
       // Act
-      let result = v6_from(<<0:64>>, 0, 0)
+      let result = build_v6(<<0:64>>, 0, 0)
 
       // Assert
       result
@@ -248,7 +250,7 @@ fn field_tests() -> List(UnitNode) {
     }),
     it("refuses a version 1 clock sequence that does not fit in 14 bits", fn() {
       // Act
-      let result = v1_from(timestamp, 0x4000, 0)
+      let result = build_v1(timestamp, 0x4000, 0)
 
       // Assert
       result
@@ -261,7 +263,7 @@ fn field_tests() -> List(UnitNode) {
       "reports the bad clock sequence first when a version 6 clock sequence and node are both negative",
       fn() {
         // Act
-        let result = v6_from(timestamp, -1, -1)
+        let result = build_v6(timestamp, -1, -1)
 
         // Assert
         result
@@ -273,7 +275,7 @@ fn field_tests() -> List(UnitNode) {
     ),
     it("refuses a version 1 node that does not fit in 48 bits", fn() {
       // Act
-      let result = v1_from(timestamp, 0, 0x1000000000000)
+      let result = build_v1(timestamp, 0, 0x1000000000000)
 
       // Assert
       result

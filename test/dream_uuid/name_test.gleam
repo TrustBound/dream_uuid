@@ -1,32 +1,19 @@
-//// Name-based UUIDs (v3 and v5), the four namespaces, and the MD5 and
-//// SHA-1 code in pure Gleam that the JavaScript target uses.
+//// Name-based UUIDs (v3 and v5), and the four namespaces.
 
-import dream_test/matchers.{
-  be_equal, be_error, be_ok, have_length, or_fail_with, should,
-}
+import dream_test/matchers.{be_equal, be_error, be_ok, or_fail_with, should}
 import dream_test/suite.{type TestSuite}
 import dream_test/unit.{type UnitNode, describe, group, it}
 import dream_uuid.{
-  SizeError, namespace_dns, namespace_oid, namespace_url, namespace_x500, v3,
-  v3_bytes, v5, v5_bytes,
+  SizeError, create_v3_from_bytes, create_v5_from_bytes, namespace_dns,
+  namespace_oid, namespace_url, namespace_x500, to_string, v3, v5,
 }
-import dream_uuid/internal/md5.{md5}
-import dream_uuid/internal/sha1.{sha1}
-import fixtures/bytes_of_each_length.{bytes_of_each_length}
-import gleam/bit_array.{base16_encode}
-import gleam/list.{repeat}
 import gleam/result
-import gleam/string.{concat, lowercase}
-import matchers/match_erlang_md5.{match_erlang_md5}
-import matchers/match_erlang_sha1.{match_erlang_sha1}
 
 pub fn tests() -> TestSuite {
   describe("name-based UUIDs", [
     group("the standard namespaces", namespace_tests()),
     group("making name-based UUIDs", name_tests()),
     group("making name-based UUIDs from bytes", bytes_tests()),
-    group("hashing names with MD5", md5_tests()),
-    group("hashing names with SHA-1", sha1_tests()),
   ])
 }
 
@@ -34,7 +21,7 @@ fn namespace_tests() -> List(UnitNode) {
   [
     it("the DNS namespace is the standard one", fn() {
       // Act
-      let text = dream_uuid.to_string(namespace_dns)
+      let text = to_string(namespace_dns)
 
       // Assert
       text
@@ -44,7 +31,7 @@ fn namespace_tests() -> List(UnitNode) {
     }),
     it("the URL namespace is the standard one", fn() {
       // Act
-      let text = dream_uuid.to_string(namespace_url)
+      let text = to_string(namespace_url)
 
       // Assert
       text
@@ -54,7 +41,7 @@ fn namespace_tests() -> List(UnitNode) {
     }),
     it("the OID namespace is the standard one", fn() {
       // Act
-      let text = dream_uuid.to_string(namespace_oid)
+      let text = to_string(namespace_oid)
 
       // Assert
       text
@@ -64,7 +51,7 @@ fn namespace_tests() -> List(UnitNode) {
     }),
     it("the X.500 namespace is the standard one", fn() {
       // Act
-      let text = dream_uuid.to_string(namespace_x500)
+      let text = to_string(namespace_x500)
 
       // Assert
       text
@@ -80,8 +67,7 @@ fn name_tests() -> List(UnitNode) {
   [
     it("makes the name-based UUID using MD5 of a web address", fn() {
       // Act
-      let text =
-        dream_uuid.to_string(v3(namespace_url, "https://www.example.com/"))
+      let text = to_string(v3(namespace_url, "https://www.example.com/"))
 
       // Assert
       text
@@ -91,8 +77,7 @@ fn name_tests() -> List(UnitNode) {
     }),
     it("makes the name-based UUID using SHA-1 of a web address", fn() {
       // Act
-      let text =
-        dream_uuid.to_string(v5(namespace_url, "https://www.example.com/"))
+      let text = to_string(v5(namespace_url, "https://www.example.com/"))
 
       // Assert
       text
@@ -102,7 +87,7 @@ fn name_tests() -> List(UnitNode) {
     }),
     it("makes the name-based UUID using MD5 of an object identifier", fn() {
       // Act
-      let text = dream_uuid.to_string(v3(namespace_oid, "1.3.6.1"))
+      let text = to_string(v3(namespace_oid, "1.3.6.1"))
 
       // Assert
       text
@@ -112,7 +97,7 @@ fn name_tests() -> List(UnitNode) {
     }),
     it("makes the name-based UUID using SHA-1 of an object identifier", fn() {
       // Act
-      let text = dream_uuid.to_string(v5(namespace_oid, "1.3.6.1"))
+      let text = to_string(v5(namespace_oid, "1.3.6.1"))
 
       // Assert
       text
@@ -122,8 +107,7 @@ fn name_tests() -> List(UnitNode) {
     }),
     it("makes the name-based UUID using MD5 of an X.500 name", fn() {
       // Act
-      let text =
-        dream_uuid.to_string(v3(namespace_x500, "cn=John Doe, o=Example, c=US"))
+      let text = to_string(v3(namespace_x500, "cn=John Doe, o=Example, c=US"))
 
       // Assert
       text
@@ -133,8 +117,7 @@ fn name_tests() -> List(UnitNode) {
     }),
     it("makes the name-based UUID using SHA-1 of an X.500 name", fn() {
       // Act
-      let text =
-        dream_uuid.to_string(v5(namespace_x500, "cn=John Doe, o=Example, c=US"))
+      let text = to_string(v5(namespace_x500, "cn=John Doe, o=Example, c=US"))
 
       // Assert
       text
@@ -144,7 +127,7 @@ fn name_tests() -> List(UnitNode) {
     }),
     it("makes the name-based UUID using MD5 of an empty name", fn() {
       // Act
-      let text = dream_uuid.to_string(v3(namespace_dns, ""))
+      let text = to_string(v3(namespace_dns, ""))
 
       // Assert
       text
@@ -154,7 +137,7 @@ fn name_tests() -> List(UnitNode) {
     }),
     it("makes the name-based UUID using SHA-1 of an empty name", fn() {
       // Act
-      let text = dream_uuid.to_string(v5(namespace_dns, ""))
+      let text = to_string(v5(namespace_dns, ""))
 
       // Assert
       text
@@ -166,7 +149,7 @@ fn name_tests() -> List(UnitNode) {
       "makes the name-based UUID using MD5 of a name with non-ASCII characters",
       fn() {
         // Act
-        let text = dream_uuid.to_string(v3(namespace_dns, "ü日本"))
+        let text = to_string(v3(namespace_dns, "ü日本"))
 
         // Assert
         text
@@ -179,7 +162,7 @@ fn name_tests() -> List(UnitNode) {
       "makes the name-based UUID using SHA-1 of a name with non-ASCII characters",
       fn() {
         // Act
-        let text = dream_uuid.to_string(v5(namespace_dns, "ü日本"))
+        let text = to_string(v5(namespace_dns, "ü日本"))
 
         // Assert
         text
@@ -198,7 +181,8 @@ fn bytes_tests() -> List(UnitNode) {
       "makes the same name-based UUID using MD5 from a name's bytes as from its text",
       fn() {
         // Act
-        let found = v3_bytes(namespace_dns, <<"www.example.com":utf8>>)
+        let found =
+          create_v3_from_bytes(namespace_dns, <<"www.example.com":utf8>>)
 
         // Assert
         found
@@ -212,7 +196,8 @@ fn bytes_tests() -> List(UnitNode) {
       "makes the same name-based UUID using SHA-1 from a name's bytes as from its text",
       fn() {
         // Act
-        let found = v5_bytes(namespace_dns, <<"www.example.com":utf8>>)
+        let found =
+          create_v5_from_bytes(namespace_dns, <<"www.example.com":utf8>>)
 
         // Assert
         found
@@ -225,7 +210,7 @@ fn bytes_tests() -> List(UnitNode) {
     it("makes a name-based UUID using MD5 from bytes that are not text", fn() {
       // Act
       let found =
-        v3_bytes(namespace_dns, bytes) |> result.map(dream_uuid.to_string)
+        create_v3_from_bytes(namespace_dns, bytes) |> result.map(to_string)
 
       // Assert
       found
@@ -237,7 +222,7 @@ fn bytes_tests() -> List(UnitNode) {
     it("makes a name-based UUID using SHA-1 from bytes that are not text", fn() {
       // Act
       let found =
-        v5_bytes(namespace_dns, bytes) |> result.map(dream_uuid.to_string)
+        create_v5_from_bytes(namespace_dns, bytes) |> result.map(to_string)
 
       // Assert
       found
@@ -248,7 +233,7 @@ fn bytes_tests() -> List(UnitNode) {
     }),
     it("refuses a name using MD5 that is not whole bytes (one bit short)", fn() {
       // Act
-      let result = v3_bytes(namespace_dns, <<0:7>>)
+      let result = create_v3_from_bytes(namespace_dns, <<0:7>>)
 
       // Assert
       result
@@ -261,7 +246,7 @@ fn bytes_tests() -> List(UnitNode) {
       "refuses a name using SHA-1 that is not whole bytes (one bit short)",
       fn() {
         // Act
-        let result = v5_bytes(namespace_dns, <<0:7>>)
+        let result = create_v5_from_bytes(namespace_dns, <<0:7>>)
 
         // Assert
         result
@@ -273,7 +258,7 @@ fn bytes_tests() -> List(UnitNode) {
     ),
     it("refuses a name using MD5 that is not whole bytes (one bit over)", fn() {
       // Act
-      let result = v3_bytes(namespace_dns, <<0:9>>)
+      let result = create_v3_from_bytes(namespace_dns, <<0:9>>)
 
       // Assert
       result
@@ -286,7 +271,7 @@ fn bytes_tests() -> List(UnitNode) {
       "refuses a name using SHA-1 that is not whole bytes (one bit over)",
       fn() {
         // Act
-        let result = v5_bytes(namespace_dns, <<0:9>>)
+        let result = create_v5_from_bytes(namespace_dns, <<0:9>>)
 
         // Assert
         result
@@ -296,208 +281,5 @@ fn bytes_tests() -> List(UnitNode) {
         |> or_fail_with("Expected SizeError(16, 9)")
       },
     ),
-  ]
-}
-
-/// The test suite of RFC 1321 section A.5, and 1,000 bytes of "a".
-fn md5_tests() -> List(UnitNode) {
-  [
-    it("hashes an empty name", fn() {
-      // Arrange
-      let text = ""
-      let #(a, b, c, d) = md5(<<text:utf8>>)
-
-      // Act
-      let digest = lowercase(base16_encode(<<a:32, b:32, c:32, d:32>>))
-
-      // Assert
-      digest
-      |> should
-      |> be_equal("d41d8cd98f00b204e9800998ecf8427e")
-      |> or_fail_with("Expected d41d8cd98f00b204e9800998ecf8427e")
-    }),
-    it("hashes a name of one letter", fn() {
-      // Arrange
-      let text = "a"
-      let #(a, b, c, d) = md5(<<text:utf8>>)
-
-      // Act
-      let digest = lowercase(base16_encode(<<a:32, b:32, c:32, d:32>>))
-
-      // Assert
-      digest
-      |> should
-      |> be_equal("0cc175b9c0f1b6a831c399e269772661")
-      |> or_fail_with("Expected 0cc175b9c0f1b6a831c399e269772661")
-    }),
-    it("hashes a name of three letters", fn() {
-      // Arrange
-      let text = "abc"
-      let #(a, b, c, d) = md5(<<text:utf8>>)
-
-      // Act
-      let digest = lowercase(base16_encode(<<a:32, b:32, c:32, d:32>>))
-
-      // Assert
-      digest
-      |> should
-      |> be_equal("900150983cd24fb0d6963f7d28e17f72")
-      |> or_fail_with("Expected 900150983cd24fb0d6963f7d28e17f72")
-    }),
-    it("hashes a two-word name", fn() {
-      // Arrange
-      let text = "message digest"
-      let #(a, b, c, d) = md5(<<text:utf8>>)
-
-      // Act
-      let digest = lowercase(base16_encode(<<a:32, b:32, c:32, d:32>>))
-
-      // Assert
-      digest
-      |> should
-      |> be_equal("f96b697d7cb7938d525a2f31aaf161d0")
-      |> or_fail_with("Expected f96b697d7cb7938d525a2f31aaf161d0")
-    }),
-    it("hashes a name of 26 characters", fn() {
-      // Arrange
-      let text = "abcdefghijklmnopqrstuvwxyz"
-      let #(a, b, c, d) = md5(<<text:utf8>>)
-
-      // Act
-      let digest = lowercase(base16_encode(<<a:32, b:32, c:32, d:32>>))
-
-      // Assert
-      digest
-      |> should
-      |> be_equal("c3fcd3d76192e4007dfb496cca67e13b")
-      |> or_fail_with("Expected c3fcd3d76192e4007dfb496cca67e13b")
-    }),
-    it("hashes a name of 62 characters", fn() {
-      // Arrange
-      let text =
-        "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789"
-      let #(a, b, c, d) = md5(<<text:utf8>>)
-
-      // Act
-      let digest = lowercase(base16_encode(<<a:32, b:32, c:32, d:32>>))
-
-      // Assert
-      digest
-      |> should
-      |> be_equal("d174ab98d277d9f5a5611c2c9f419d9f")
-      |> or_fail_with("Expected d174ab98d277d9f5a5611c2c9f419d9f")
-    }),
-    it("hashes a name of 80 characters", fn() {
-      // Arrange
-      let text = concat(repeat("1234567890", 8))
-      let #(a, b, c, d) = md5(<<text:utf8>>)
-
-      // Act
-      let digest = lowercase(base16_encode(<<a:32, b:32, c:32, d:32>>))
-
-      // Assert
-      digest
-      |> should
-      |> be_equal("57edf4a22be3c955ac49da2e2107b67a")
-      |> or_fail_with("Expected 57edf4a22be3c955ac49da2e2107b67a")
-    }),
-    it("hashes a name of 1000 characters", fn() {
-      // Arrange
-      let text = concat(repeat("a", 1000))
-      let #(a, b, c, d) = md5(<<text:utf8>>)
-
-      // Act
-      let digest = lowercase(base16_encode(<<a:32, b:32, c:32, d:32>>))
-
-      // Assert
-      digest
-      |> should
-      |> be_equal("cabe45dcc9ae5b66ba86600cca6b8ba8")
-      |> or_fail_with("Expected cabe45dcc9ae5b66ba86600cca6b8ba8")
-    }),
-    it("hashes names of every length from 0 to 200 bytes as Erlang does", fn() {
-      // Arrange
-      let inputs = bytes_of_each_length()
-
-      // Assert
-      inputs
-      |> should
-      |> have_length(201)
-      |> match_erlang_md5()
-      |> or_fail_with("Expected the MD5 digest of Erlang")
-    }),
-  ]
-}
-
-/// The vectors of FIPS 180 and RFC 3174, and 1,000 bytes of "a".
-fn sha1_tests() -> List(UnitNode) {
-  [
-    it("hashes an empty name", fn() {
-      // Arrange
-      let text = ""
-      let #(a, b, c, d, e) = sha1(<<text:utf8>>)
-
-      // Act
-      let digest = lowercase(base16_encode(<<a:32, b:32, c:32, d:32, e:32>>))
-
-      // Assert
-      digest
-      |> should
-      |> be_equal("da39a3ee5e6b4b0d3255bfef95601890afd80709")
-      |> or_fail_with("Expected da39a3ee5e6b4b0d3255bfef95601890afd80709")
-    }),
-    it("hashes a name of three letters", fn() {
-      // Arrange
-      let text = "abc"
-      let #(a, b, c, d, e) = sha1(<<text:utf8>>)
-
-      // Act
-      let digest = lowercase(base16_encode(<<a:32, b:32, c:32, d:32, e:32>>))
-
-      // Assert
-      digest
-      |> should
-      |> be_equal("a9993e364706816aba3e25717850c26c9cd0d89d")
-      |> or_fail_with("Expected a9993e364706816aba3e25717850c26c9cd0d89d")
-    }),
-    it("hashes a name of 56 characters", fn() {
-      // Arrange
-      let text = "abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq"
-      let #(a, b, c, d, e) = sha1(<<text:utf8>>)
-
-      // Act
-      let digest = lowercase(base16_encode(<<a:32, b:32, c:32, d:32, e:32>>))
-
-      // Assert
-      digest
-      |> should
-      |> be_equal("84983e441c3bd26ebaae4aa1f95129e5e54670f1")
-      |> or_fail_with("Expected 84983e441c3bd26ebaae4aa1f95129e5e54670f1")
-    }),
-    it("hashes a name of 1000 characters", fn() {
-      // Arrange
-      let text = concat(repeat("a", 1000))
-      let #(a, b, c, d, e) = sha1(<<text:utf8>>)
-
-      // Act
-      let digest = lowercase(base16_encode(<<a:32, b:32, c:32, d:32, e:32>>))
-
-      // Assert
-      digest
-      |> should
-      |> be_equal("291e9a6c66994949b57ba5e650361e98fc36b1ba")
-      |> or_fail_with("Expected 291e9a6c66994949b57ba5e650361e98fc36b1ba")
-    }),
-    it("hashes names of every length from 0 to 200 bytes as Erlang does", fn() {
-      // Arrange
-      let inputs = bytes_of_each_length()
-
-      // Assert
-      inputs
-      |> should
-      |> have_length(201)
-      |> match_erlang_sha1()
-      |> or_fail_with("Expected the SHA-1 digest of Erlang")
-    }),
   ]
 }

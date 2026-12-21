@@ -24,11 +24,7 @@ pub fn have_multicast_node(result: MatchResult(Uuid)) -> MatchResult(Uuid) {
 
 fn check(value: Uuid) -> MatchResult(Uuid) {
   case node(value) {
-    Some(found) ->
-      case bitwise_and(found, 0x010000000000) {
-        0 -> failure(to_string(value), "Expected the multicast bit in the node")
-        _ -> MatchOk(value)
-      }
+    Some(found) -> validate_multicast_bit(value, found)
     None -> failure(to_string(value), "Expected a UUID with a node")
   }
 }
@@ -39,4 +35,11 @@ fn failure(actual: String, description: String) -> MatchResult(a) {
     message: "",
     payload: Some(CustomMatcherFailure(actual:, description:)),
   ))
+}
+
+fn validate_multicast_bit(value: Uuid, found: Int) -> MatchResult(Uuid) {
+  case bitwise_and(found, 0x010000000000) {
+    0 -> failure(to_string(value), "Expected the multicast bit in the node")
+    _ -> MatchOk(value)
+  }
 }

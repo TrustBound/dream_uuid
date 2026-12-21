@@ -3,12 +3,12 @@
 import dream_test/types.{
   type MatchResult, AssertionFailure, CustomMatcherFailure, MatchFailed, MatchOk,
 }
-import dream_uuid.{type Uuid, compare, equal, from_bit_array, nil}
-import gleam/int
+import dream_uuid.{type Uuid, compare, equal, parse_bytes}
+import fixtures/required_uuid.{require_uuid}
+import gleam/int.{to_string}
 import gleam/list.{filter, length, take}
 import gleam/option.{Some}
 import gleam/order.{Eq}
-import gleam/result.{unwrap}
 import gleam/string.{inspect}
 
 /// Checks that `equal` agrees with `compare` for the UUIDs of each pair of 16-byte values.
@@ -35,7 +35,7 @@ fn check(
     [] -> MatchOk(values)
     wrong ->
       failure(
-        int.to_string(length(wrong))
+        to_string(length(wrong))
           <> " pairs, for example "
           <> inspect(take(wrong, 3)),
         "Expected equal to agree with compare for each pair",
@@ -49,7 +49,7 @@ fn disagrees(pair: #(BitArray, BitArray)) -> Bool {
 }
 
 fn uuid(bytes: BitArray) -> Uuid {
-  unwrap(from_bit_array(bytes), nil)
+  require_uuid(parse_bytes(bytes))
 }
 
 fn failure(actual: String, description: String) -> MatchResult(a) {

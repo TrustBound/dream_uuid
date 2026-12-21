@@ -7,8 +7,8 @@ import dream_test/matchers.{
 import dream_test/suite.{type TestSuite}
 import dream_test/unit.{type UnitNode, describe, group, it}
 import dream_uuid.{
-  Rfc, V1, V6, V7, node, unix_milliseconds, v1, v1_at_clock, v6, v6_at_clock, v7,
-  v7_at_clock, variant, version,
+  Rfc, V1, V6, V7, create_v1_at_clock, create_v6_at_clock, create_v7_at_clock,
+  get_unix_milliseconds, node, v1, v6, v7, variant, version,
 }
 import fixtures/make_in_processes.{make_in_processes}
 import fixtures/make_many.{make_many}
@@ -28,7 +28,7 @@ pub fn tests() -> TestSuite {
       it(
         "100,000 time-ordered UUIDs from one process come out in ascending order",
         fn() {
-          // Arrange
+          // Act
           let uuids = make_many(v7, 100_000)
 
           // Assert
@@ -44,8 +44,11 @@ pub fn tests() -> TestSuite {
           // Arrange
           let lists = make_in_processes(v7, 16, 20_000)
 
+          // Act
+          let actual_value = flatten(lists)
+
           // Assert
-          flatten(lists)
+          actual_value
           |> should
           |> have_length(320_000)
           |> be_all_different()
@@ -55,7 +58,7 @@ pub fn tests() -> TestSuite {
       it(
         "each of many processes making time-ordered UUIDs sees its own UUIDs ascend",
         fn() {
-          // Arrange
+          // Act
           let lists = make_in_processes(v7, 16, 20_000)
 
           // Assert
@@ -71,7 +74,7 @@ pub fn tests() -> TestSuite {
       it(
         "100,000 version 6 UUIDs from one process come out in ascending order",
         fn() {
-          // Arrange
+          // Act
           let uuids = make_many(v6, 100_000)
 
           // Assert
@@ -87,8 +90,11 @@ pub fn tests() -> TestSuite {
           // Arrange
           let lists = make_in_processes(v6, 16, 20_000)
 
+          // Act
+          let actual_value = flatten(lists)
+
           // Assert
-          flatten(lists)
+          actual_value
           |> should
           |> have_length(320_000)
           |> be_all_different()
@@ -98,7 +104,7 @@ pub fn tests() -> TestSuite {
       it(
         "each of many processes making version 6 UUIDs sees its own UUIDs ascend",
         fn() {
-          // Arrange
+          // Act
           let lists = make_in_processes(v6, 16, 20_000)
 
           // Assert
@@ -114,7 +120,7 @@ pub fn tests() -> TestSuite {
       it(
         "100,000 version 1 and version 6 UUIDs from one process are all different",
         fn() {
-          // Arrange
+          // Act
           let uuids = flatten(make_many(fn() { [v1(), v6()] }, 50_000))
 
           // Assert
@@ -131,8 +137,11 @@ pub fn tests() -> TestSuite {
           // Arrange
           let lists = make_in_processes(v1, 16, 20_000)
 
+          // Act
+          let actual_value = flatten(lists)
+
           // Assert
-          flatten(lists)
+          actual_value
           |> should
           |> have_length(320_000)
           |> be_all_different()
@@ -156,9 +165,9 @@ fn rollback_tests() -> List(UnitNode) {
 
         // Act
         let uuids = [
-          v7_at_clock(now, 0),
-          v7_at_clock(now - 3_600_000, 0),
-          v7_at_clock(now, 0),
+          create_v7_at_clock(now, 0),
+          create_v7_at_clock(now - 3_600_000, 0),
+          create_v7_at_clock(now, 0),
         ]
 
         // Assert
@@ -177,9 +186,9 @@ fn rollback_tests() -> List(UnitNode) {
         // Act
         // 9 times 2^32 steps of 100 ns is about 64 minutes.
         let uuids = [
-          v6_at_clock(high, low),
-          v6_at_clock(high - 9, low),
-          v6_at_clock(high, low),
+          create_v6_at_clock(high, low),
+          create_v6_at_clock(high - 9, low),
+          create_v6_at_clock(high, low),
         ]
 
         // Assert
@@ -194,10 +203,10 @@ fn rollback_tests() -> List(UnitNode) {
       fn() {
         // Arrange
         let #(high, low) = gregorian_now()
-        let first = v6_at_clock(high, low)
+        let first = create_v6_at_clock(high, low)
 
         // Act
-        let second = v1_at_clock(high - 9, low)
+        let second = create_v1_at_clock(high - 9, low)
 
         // Assert
         second
@@ -237,7 +246,7 @@ fn field_tests() -> List(UnitNode) {
         let now = system_time_milliseconds()
 
         // Act
-        let found = unix_milliseconds(v7())
+        let found = get_unix_milliseconds(v7())
 
         // Assert
         found
@@ -273,7 +282,7 @@ fn field_tests() -> List(UnitNode) {
         let now = system_time_milliseconds()
 
         // Act
-        let found = unix_milliseconds(v6())
+        let found = get_unix_milliseconds(v6())
 
         // Assert
         found
@@ -309,7 +318,7 @@ fn field_tests() -> List(UnitNode) {
         let now = system_time_milliseconds()
 
         // Act
-        let found = unix_milliseconds(v1())
+        let found = get_unix_milliseconds(v1())
 
         // Assert
         found
@@ -320,14 +329,17 @@ fn field_tests() -> List(UnitNode) {
       }),
     ]),
     it("a version 1 UUID does not expose the machine's network address", fn() {
+      // Act
+      let actual_value = v1()
+
       // Assert
-      v1()
+      actual_value
       |> should
       |> have_multicast_node()
       |> or_fail_with("Expected the multicast bit")
     }),
     it("version 6 UUIDs do not expose the machine's network address", fn() {
-      // Arrange
+      // Act
       let uuids = make_many(v6, 1000)
 
       // Assert
@@ -337,7 +349,7 @@ fn field_tests() -> List(UnitNode) {
       |> or_fail_with("Expected the multicast bit in each node")
     }),
     it("1,000 version 6 UUIDs have 1,000 different nodes", fn() {
-      // Arrange
+      // Act
       let nodes = make_many(fn() { node(v6()) }, 1000)
 
       // Assert
@@ -348,7 +360,7 @@ fn field_tests() -> List(UnitNode) {
       |> or_fail_with("Expected 1,000 different nodes")
     }),
     it("1,000 version 1 UUIDs share one node", fn() {
-      // Arrange
+      // Act
       let nodes = make_many(fn() { node(v1()) }, 1000)
 
       // Assert
