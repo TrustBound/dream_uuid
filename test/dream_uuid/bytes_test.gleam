@@ -8,16 +8,17 @@ import dream_test/suite.{type TestSuite}
 import dream_test/unit.{type UnitNode, describe, group, it}
 import dream_uuid.{
   Future, Microsoft, Ncs, Rfc, SizeError, Unknown, V1, V2, V3, V4, V5, V6, V7,
-  V8, from_bit_array, is_max, is_nil, max, nil, to_bit_array, v4, variant,
+  V8, compare, is_max, is_nil, max, nil, parse_bytes, to_bit_array, v4, variant,
   version,
 }
 import fixtures/new_seed.{new_seed}
 import fixtures/random_blocks.{random_blocks}
+import fixtures/required_uuid.{require_uuid}
 import gleam/int.{to_string}
 import gleam/io.{println}
 import gleam/list.{append, drop, take, zip}
 import gleam/order.{Eq, Gt, Lt}
-import gleam/result.{unwrap}
+import gleam/result
 import matchers/agree_on_equality.{agree_on_equality}
 import matchers/sort_as_bytes.{sort_as_bytes}
 import matchers/survive_byte_round_trip.{survive_byte_round_trip}
@@ -37,7 +38,7 @@ fn size_tests() -> List(UnitNode) {
   [
     it("refuses 0 bits, because a UUID is 128 bits", fn() {
       // Act
-      let result = from_bit_array(<<>>)
+      let result = parse_bytes(<<>>)
 
       // Assert
       result
@@ -48,7 +49,7 @@ fn size_tests() -> List(UnitNode) {
     }),
     it("refuses 120 bits, because a UUID is 128 bits", fn() {
       // Act
-      let result = from_bit_array(<<0:size(120)>>)
+      let result = parse_bytes(<<0:size(120)>>)
 
       // Assert
       result
@@ -59,7 +60,7 @@ fn size_tests() -> List(UnitNode) {
     }),
     it("refuses 136 bits, because a UUID is 128 bits", fn() {
       // Act
-      let result = from_bit_array(<<0:size(136)>>)
+      let result = parse_bytes(<<0:size(136)>>)
 
       // Assert
       result
@@ -70,7 +71,7 @@ fn size_tests() -> List(UnitNode) {
     }),
     it("refuses 127 bits, because a UUID is 128 bits", fn() {
       // Act
-      let result = from_bit_array(<<0:size(127)>>)
+      let result = parse_bytes(<<0:size(127)>>)
 
       // Assert
       result
@@ -81,7 +82,7 @@ fn size_tests() -> List(UnitNode) {
     }),
     it("refuses 129 bits, because a UUID is 128 bits", fn() {
       // Act
-      let result = from_bit_array(<<0:size(129)>>)
+      let result = parse_bytes(<<0:size(129)>>)
 
       // Assert
       result
@@ -101,7 +102,7 @@ fn nibble_tests() -> List(UnitNode) {
         let bits = <<0xff:48, 0:4, 0xfff:12, 0:64>>
 
         // Act
-        let back = from_bit_array(bits) |> result.map(to_bit_array)
+        let back = parse_bytes(bits) |> result.map(to_bit_array)
 
         // Assert
         back
@@ -112,7 +113,7 @@ fn nibble_tests() -> List(UnitNode) {
       }),
       it("reports an unknown version, 0", fn() {
         // Arrange
-        let uuid = unwrap(from_bit_array(<<0xff:48, 0:4, 0xfff:76>>), nil)
+        let uuid = require_uuid(parse_bytes(<<0xff:48, 0:4, 0xfff:76>>))
 
         // Act
         let found = version(uuid)
@@ -130,7 +131,7 @@ fn nibble_tests() -> List(UnitNode) {
         let bits = <<0xff:48, 1:4, 0xfff:12, 0:64>>
 
         // Act
-        let back = from_bit_array(bits) |> result.map(to_bit_array)
+        let back = parse_bytes(bits) |> result.map(to_bit_array)
 
         // Assert
         back
@@ -141,7 +142,7 @@ fn nibble_tests() -> List(UnitNode) {
       }),
       it("reports version 1", fn() {
         // Arrange
-        let uuid = unwrap(from_bit_array(<<0xff:48, 1:4, 0xfff:76>>), nil)
+        let uuid = require_uuid(parse_bytes(<<0xff:48, 1:4, 0xfff:76>>))
 
         // Act
         let found = version(uuid)
@@ -159,7 +160,7 @@ fn nibble_tests() -> List(UnitNode) {
         let bits = <<0xff:48, 2:4, 0xfff:12, 0:64>>
 
         // Act
-        let back = from_bit_array(bits) |> result.map(to_bit_array)
+        let back = parse_bytes(bits) |> result.map(to_bit_array)
 
         // Assert
         back
@@ -170,7 +171,7 @@ fn nibble_tests() -> List(UnitNode) {
       }),
       it("reports version 2", fn() {
         // Arrange
-        let uuid = unwrap(from_bit_array(<<0xff:48, 2:4, 0xfff:76>>), nil)
+        let uuid = require_uuid(parse_bytes(<<0xff:48, 2:4, 0xfff:76>>))
 
         // Act
         let found = version(uuid)
@@ -188,7 +189,7 @@ fn nibble_tests() -> List(UnitNode) {
         let bits = <<0xff:48, 3:4, 0xfff:12, 0:64>>
 
         // Act
-        let back = from_bit_array(bits) |> result.map(to_bit_array)
+        let back = parse_bytes(bits) |> result.map(to_bit_array)
 
         // Assert
         back
@@ -199,7 +200,7 @@ fn nibble_tests() -> List(UnitNode) {
       }),
       it("reports version 3", fn() {
         // Arrange
-        let uuid = unwrap(from_bit_array(<<0xff:48, 3:4, 0xfff:76>>), nil)
+        let uuid = require_uuid(parse_bytes(<<0xff:48, 3:4, 0xfff:76>>))
 
         // Act
         let found = version(uuid)
@@ -217,7 +218,7 @@ fn nibble_tests() -> List(UnitNode) {
         let bits = <<0xff:48, 4:4, 0xfff:12, 0:64>>
 
         // Act
-        let back = from_bit_array(bits) |> result.map(to_bit_array)
+        let back = parse_bytes(bits) |> result.map(to_bit_array)
 
         // Assert
         back
@@ -228,7 +229,7 @@ fn nibble_tests() -> List(UnitNode) {
       }),
       it("reports version 4", fn() {
         // Arrange
-        let uuid = unwrap(from_bit_array(<<0xff:48, 4:4, 0xfff:76>>), nil)
+        let uuid = require_uuid(parse_bytes(<<0xff:48, 4:4, 0xfff:76>>))
 
         // Act
         let found = version(uuid)
@@ -246,7 +247,7 @@ fn nibble_tests() -> List(UnitNode) {
         let bits = <<0xff:48, 5:4, 0xfff:12, 0:64>>
 
         // Act
-        let back = from_bit_array(bits) |> result.map(to_bit_array)
+        let back = parse_bytes(bits) |> result.map(to_bit_array)
 
         // Assert
         back
@@ -257,7 +258,7 @@ fn nibble_tests() -> List(UnitNode) {
       }),
       it("reports version 5", fn() {
         // Arrange
-        let uuid = unwrap(from_bit_array(<<0xff:48, 5:4, 0xfff:76>>), nil)
+        let uuid = require_uuid(parse_bytes(<<0xff:48, 5:4, 0xfff:76>>))
 
         // Act
         let found = version(uuid)
@@ -275,7 +276,7 @@ fn nibble_tests() -> List(UnitNode) {
         let bits = <<0xff:48, 6:4, 0xfff:12, 0:64>>
 
         // Act
-        let back = from_bit_array(bits) |> result.map(to_bit_array)
+        let back = parse_bytes(bits) |> result.map(to_bit_array)
 
         // Assert
         back
@@ -286,7 +287,7 @@ fn nibble_tests() -> List(UnitNode) {
       }),
       it("reports version 6", fn() {
         // Arrange
-        let uuid = unwrap(from_bit_array(<<0xff:48, 6:4, 0xfff:76>>), nil)
+        let uuid = require_uuid(parse_bytes(<<0xff:48, 6:4, 0xfff:76>>))
 
         // Act
         let found = version(uuid)
@@ -304,7 +305,7 @@ fn nibble_tests() -> List(UnitNode) {
         let bits = <<0xff:48, 7:4, 0xfff:12, 0:64>>
 
         // Act
-        let back = from_bit_array(bits) |> result.map(to_bit_array)
+        let back = parse_bytes(bits) |> result.map(to_bit_array)
 
         // Assert
         back
@@ -315,7 +316,7 @@ fn nibble_tests() -> List(UnitNode) {
       }),
       it("reports version 7", fn() {
         // Arrange
-        let uuid = unwrap(from_bit_array(<<0xff:48, 7:4, 0xfff:76>>), nil)
+        let uuid = require_uuid(parse_bytes(<<0xff:48, 7:4, 0xfff:76>>))
 
         // Act
         let found = version(uuid)
@@ -333,7 +334,7 @@ fn nibble_tests() -> List(UnitNode) {
         let bits = <<0xff:48, 8:4, 0xfff:12, 0:64>>
 
         // Act
-        let back = from_bit_array(bits) |> result.map(to_bit_array)
+        let back = parse_bytes(bits) |> result.map(to_bit_array)
 
         // Assert
         back
@@ -344,7 +345,7 @@ fn nibble_tests() -> List(UnitNode) {
       }),
       it("reports version 8", fn() {
         // Arrange
-        let uuid = unwrap(from_bit_array(<<0xff:48, 8:4, 0xfff:76>>), nil)
+        let uuid = require_uuid(parse_bytes(<<0xff:48, 8:4, 0xfff:76>>))
 
         // Act
         let found = version(uuid)
@@ -362,7 +363,7 @@ fn nibble_tests() -> List(UnitNode) {
         let bits = <<0xff:48, 9:4, 0xfff:12, 0:64>>
 
         // Act
-        let back = from_bit_array(bits) |> result.map(to_bit_array)
+        let back = parse_bytes(bits) |> result.map(to_bit_array)
 
         // Assert
         back
@@ -373,7 +374,7 @@ fn nibble_tests() -> List(UnitNode) {
       }),
       it("reports an unknown version, 9", fn() {
         // Arrange
-        let uuid = unwrap(from_bit_array(<<0xff:48, 9:4, 0xfff:76>>), nil)
+        let uuid = require_uuid(parse_bytes(<<0xff:48, 9:4, 0xfff:76>>))
 
         // Act
         let found = version(uuid)
@@ -391,7 +392,7 @@ fn nibble_tests() -> List(UnitNode) {
         let bits = <<0xff:48, 10:4, 0xfff:12, 0:64>>
 
         // Act
-        let back = from_bit_array(bits) |> result.map(to_bit_array)
+        let back = parse_bytes(bits) |> result.map(to_bit_array)
 
         // Assert
         back
@@ -402,7 +403,7 @@ fn nibble_tests() -> List(UnitNode) {
       }),
       it("reports an unknown version, 10", fn() {
         // Arrange
-        let uuid = unwrap(from_bit_array(<<0xff:48, 10:4, 0xfff:76>>), nil)
+        let uuid = require_uuid(parse_bytes(<<0xff:48, 10:4, 0xfff:76>>))
 
         // Act
         let found = version(uuid)
@@ -420,7 +421,7 @@ fn nibble_tests() -> List(UnitNode) {
         let bits = <<0xff:48, 11:4, 0xfff:12, 0:64>>
 
         // Act
-        let back = from_bit_array(bits) |> result.map(to_bit_array)
+        let back = parse_bytes(bits) |> result.map(to_bit_array)
 
         // Assert
         back
@@ -431,7 +432,7 @@ fn nibble_tests() -> List(UnitNode) {
       }),
       it("reports an unknown version, 11", fn() {
         // Arrange
-        let uuid = unwrap(from_bit_array(<<0xff:48, 11:4, 0xfff:76>>), nil)
+        let uuid = require_uuid(parse_bytes(<<0xff:48, 11:4, 0xfff:76>>))
 
         // Act
         let found = version(uuid)
@@ -449,7 +450,7 @@ fn nibble_tests() -> List(UnitNode) {
         let bits = <<0xff:48, 12:4, 0xfff:12, 0:64>>
 
         // Act
-        let back = from_bit_array(bits) |> result.map(to_bit_array)
+        let back = parse_bytes(bits) |> result.map(to_bit_array)
 
         // Assert
         back
@@ -460,7 +461,7 @@ fn nibble_tests() -> List(UnitNode) {
       }),
       it("reports an unknown version, 12", fn() {
         // Arrange
-        let uuid = unwrap(from_bit_array(<<0xff:48, 12:4, 0xfff:76>>), nil)
+        let uuid = require_uuid(parse_bytes(<<0xff:48, 12:4, 0xfff:76>>))
 
         // Act
         let found = version(uuid)
@@ -478,7 +479,7 @@ fn nibble_tests() -> List(UnitNode) {
         let bits = <<0xff:48, 13:4, 0xfff:12, 0:64>>
 
         // Act
-        let back = from_bit_array(bits) |> result.map(to_bit_array)
+        let back = parse_bytes(bits) |> result.map(to_bit_array)
 
         // Assert
         back
@@ -489,7 +490,7 @@ fn nibble_tests() -> List(UnitNode) {
       }),
       it("reports an unknown version, 13", fn() {
         // Arrange
-        let uuid = unwrap(from_bit_array(<<0xff:48, 13:4, 0xfff:76>>), nil)
+        let uuid = require_uuid(parse_bytes(<<0xff:48, 13:4, 0xfff:76>>))
 
         // Act
         let found = version(uuid)
@@ -507,7 +508,7 @@ fn nibble_tests() -> List(UnitNode) {
         let bits = <<0xff:48, 14:4, 0xfff:12, 0:64>>
 
         // Act
-        let back = from_bit_array(bits) |> result.map(to_bit_array)
+        let back = parse_bytes(bits) |> result.map(to_bit_array)
 
         // Assert
         back
@@ -518,7 +519,7 @@ fn nibble_tests() -> List(UnitNode) {
       }),
       it("reports an unknown version, 14", fn() {
         // Arrange
-        let uuid = unwrap(from_bit_array(<<0xff:48, 14:4, 0xfff:76>>), nil)
+        let uuid = require_uuid(parse_bytes(<<0xff:48, 14:4, 0xfff:76>>))
 
         // Act
         let found = version(uuid)
@@ -536,7 +537,7 @@ fn nibble_tests() -> List(UnitNode) {
         let bits = <<0xff:48, 15:4, 0xfff:12, 0:64>>
 
         // Act
-        let back = from_bit_array(bits) |> result.map(to_bit_array)
+        let back = parse_bytes(bits) |> result.map(to_bit_array)
 
         // Assert
         back
@@ -547,7 +548,7 @@ fn nibble_tests() -> List(UnitNode) {
       }),
       it("reports an unknown version, 15", fn() {
         // Arrange
-        let uuid = unwrap(from_bit_array(<<0xff:48, 15:4, 0xfff:76>>), nil)
+        let uuid = require_uuid(parse_bytes(<<0xff:48, 15:4, 0xfff:76>>))
 
         // Act
         let found = version(uuid)
@@ -567,7 +568,7 @@ fn variant_tests() -> List(UnitNode) {
     group("the old NCS layout", [
       it("is read from the lowest marker", fn() {
         // Arrange
-        let uuid = unwrap(from_bit_array(<<0:64, 0:3, 0:61>>), max)
+        let uuid = require_uuid(parse_bytes(<<0:64, 0:3, 0:61>>))
 
         // Act
         let found = variant(uuid)
@@ -580,7 +581,7 @@ fn variant_tests() -> List(UnitNode) {
       }),
       it("is read from the second marker", fn() {
         // Arrange
-        let uuid = unwrap(from_bit_array(<<0:64, 1:3, 0:61>>), max)
+        let uuid = require_uuid(parse_bytes(<<0:64, 1:3, 0:61>>))
 
         // Act
         let found = variant(uuid)
@@ -593,7 +594,7 @@ fn variant_tests() -> List(UnitNode) {
       }),
       it("is read from the third marker", fn() {
         // Arrange
-        let uuid = unwrap(from_bit_array(<<0:64, 2:3, 0:61>>), max)
+        let uuid = require_uuid(parse_bytes(<<0:64, 2:3, 0:61>>))
 
         // Act
         let found = variant(uuid)
@@ -606,7 +607,7 @@ fn variant_tests() -> List(UnitNode) {
       }),
       it("is read from the highest marker", fn() {
         // Arrange
-        let uuid = unwrap(from_bit_array(<<0:64, 3:3, 0:61>>), max)
+        let uuid = require_uuid(parse_bytes(<<0:64, 3:3, 0:61>>))
 
         // Act
         let found = variant(uuid)
@@ -621,7 +622,7 @@ fn variant_tests() -> List(UnitNode) {
     group("the standard layout", [
       it("is read from its lower marker", fn() {
         // Arrange
-        let uuid = unwrap(from_bit_array(<<0:64, 4:3, 0:61>>), max)
+        let uuid = require_uuid(parse_bytes(<<0:64, 4:3, 0:61>>))
 
         // Act
         let found = variant(uuid)
@@ -634,7 +635,7 @@ fn variant_tests() -> List(UnitNode) {
       }),
       it("is read from its upper marker", fn() {
         // Arrange
-        let uuid = unwrap(from_bit_array(<<0:64, 5:3, 0:61>>), max)
+        let uuid = require_uuid(parse_bytes(<<0:64, 5:3, 0:61>>))
 
         // Act
         let found = variant(uuid)
@@ -648,7 +649,7 @@ fn variant_tests() -> List(UnitNode) {
     ]),
     it("reports a UUID in Microsoft's old layout", fn() {
       // Arrange
-      let uuid = unwrap(from_bit_array(<<0:64, 6:3, 0:61>>), max)
+      let uuid = require_uuid(parse_bytes(<<0:64, 6:3, 0:61>>))
 
       // Act
       let found = variant(uuid)
@@ -661,7 +662,7 @@ fn variant_tests() -> List(UnitNode) {
     }),
     it("reports a UUID in the reserved layout", fn() {
       // Arrange
-      let uuid = unwrap(from_bit_array(<<0:64, 7:3, 0:61>>), max)
+      let uuid = require_uuid(parse_bytes(<<0:64, 7:3, 0:61>>))
 
       // Act
       let found = variant(uuid)
@@ -737,14 +738,14 @@ fn order_tests() -> List(UnitNode) {
   [
     it("sorts the nil UUID before the max UUID", fn() {
       // Act
-      let found = dream_uuid.compare(nil, max)
+      let found = compare(nil, max)
 
       // Assert
       found |> should |> be_equal(Lt) |> or_fail_with("Expected Lt")
     }),
     it("sorts the max UUID after the nil UUID", fn() {
       // Act
-      let found = dream_uuid.compare(max, nil)
+      let found = compare(max, nil)
 
       // Assert
       found |> should |> be_equal(Gt) |> or_fail_with("Expected Gt")
@@ -754,18 +755,18 @@ fn order_tests() -> List(UnitNode) {
       let uuid = v4()
 
       // Act
-      let found = dream_uuid.compare(uuid, uuid)
+      let found = compare(uuid, uuid)
 
       // Assert
       found |> should |> be_equal(Eq) |> or_fail_with("Expected Eq")
     }),
     it("decides by the last byte when all the others are the same", fn() {
       // Arrange
-      let a = unwrap(from_bit_array(<<0xff:120, 1:8>>), max)
-      let b = unwrap(from_bit_array(<<0xff:120, 2:8>>), nil)
+      let a = require_uuid(parse_bytes(<<0xff:120, 1:8>>))
+      let b = require_uuid(parse_bytes(<<0xff:120, 2:8>>))
 
       // Act
-      let found = dream_uuid.compare(a, b)
+      let found = compare(a, b)
 
       // Assert
       found |> should |> be_equal(Lt) |> or_fail_with("Expected Lt")
@@ -775,6 +776,8 @@ fn order_tests() -> List(UnitNode) {
       let seed = new_seed()
       println("seed for compare: " <> to_string(seed))
       let blocks = random_blocks(seed, 2000)
+
+      // Act
       let pairs = zip(take(blocks, 1000), drop(blocks, 1000))
 
       // Assert
@@ -790,6 +793,8 @@ fn order_tests() -> List(UnitNode) {
         let seed = new_seed()
         println("seed for equal: " <> to_string(seed))
         let blocks = random_blocks(seed, 2000)
+
+        // Act
         let pairs =
           append(
             zip(take(blocks, 1000), drop(blocks, 1000)),
@@ -812,6 +817,8 @@ fn round_trip_tests() -> List(UnitNode) {
       // Arrange
       let seed = new_seed()
       println("seed for bytes: " <> to_string(seed))
+
+      // Act
       let blocks = random_blocks(seed, 10_000)
 
       // Assert

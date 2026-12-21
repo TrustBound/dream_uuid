@@ -3,7 +3,7 @@
 import dream_test/types.{
   type MatchResult, AssertionFailure, CustomMatcherFailure, MatchFailed, MatchOk,
 }
-import dream_uuid.{type Uuid, to_string, unix_milliseconds}
+import dream_uuid.{type Uuid, get_unix_milliseconds, to_string}
 import gleam/option.{Some}
 
 /// Checks that the time of a UUID is the time of `earlier` or later.
@@ -25,7 +25,7 @@ pub fn have_time_at_or_after(
 }
 
 fn check(value: Uuid, earlier: Uuid) -> MatchResult(Uuid) {
-  case unix_milliseconds(earlier), unix_milliseconds(value) {
+  case get_unix_milliseconds(earlier), get_unix_milliseconds(value) {
     Some(earlier_time), Some(time) if time >= earlier_time -> MatchOk(value)
     _, _ ->
       failure(

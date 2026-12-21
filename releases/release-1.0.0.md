@@ -1,8 +1,8 @@
-# dream_uuid 1.0.0 Release Notes
+# Dream UUID 1.0.0 Release Notes
 
 **Release Date:** 2026-11-28
 
-This is the first release of dream_uuid, the UUID package of the Dream packages. It covers all of RFC 9562 on Erlang and on JavaScript, and each 128-bit value is a valid `Uuid`.
+This is the first release of Dream UUID. It makes, reads and prints every kind of UUID in RFC 9562, on Erlang and on JavaScript, and it accepts any 16 bytes as a UUID.
 
 ## Key Highlights
 
@@ -46,7 +46,13 @@ pub fn read_id(text: String) -> Result(Uuid, ParseError) {
 - The tests run on the BEAM only, and line coverage is measured on the BEAM only
 - The tests also run each code block of the README and the guide
 
-## Installing
+## Upgrading
+
+This is the first release. Follow the installation steps below for a new project.
+
+### Migration Guide
+
+There is no earlier Dream UUID API to migrate. Install the package with Gleam.
 
 ```sh
 gleam add dream_uuid
@@ -54,9 +60,9 @@ gleam add dream_uuid
 
 ## Documentation
 
-- [dream_uuid](https://hexdocs.pm/dream_uuid) - v1.0.0
+- [Dream UUID](https://hexdocs.pm/dream_uuid) - v1.0.0
 - [README](https://github.com/TrustBound/dream_uuid/blob/main/README.md)
-- [Using dream_uuid](https://github.com/TrustBound/dream_uuid/blob/main/docs/guides/using-dream-uuid.md)
+- [Using Dream UUID](https://github.com/TrustBound/dream_uuid/blob/main/docs/guides/using-dream-uuid.md)
 - [Changelog](https://github.com/TrustBound/dream_uuid/blob/main/CHANGELOG.md)
 
 ## Community

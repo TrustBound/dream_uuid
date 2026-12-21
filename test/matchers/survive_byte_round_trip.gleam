@@ -3,8 +3,8 @@
 import dream_test/types.{
   type MatchResult, AssertionFailure, CustomMatcherFailure, MatchFailed, MatchOk,
 }
-import dream_uuid.{from_bit_array, to_bit_array}
-import gleam/int
+import dream_uuid.{parse_bytes, to_bit_array}
+import gleam/int.{to_string}
 import gleam/list.{filter, length, take}
 import gleam/option.{Some}
 import gleam/result
@@ -32,7 +32,7 @@ fn check(values: List(BitArray)) -> MatchResult(List(BitArray)) {
     [] -> MatchOk(values)
     changed ->
       failure(
-        int.to_string(length(changed))
+        to_string(length(changed))
           <> " values, for example "
           <> inspect(take(changed, 3)),
         "Expected each value to come back from its UUID",
@@ -41,7 +41,7 @@ fn check(values: List(BitArray)) -> MatchResult(List(BitArray)) {
 }
 
 fn changes(bytes: BitArray) -> Bool {
-  result.map(from_bit_array(bytes), to_bit_array) != Ok(bytes)
+  result.map(parse_bytes(bytes), to_bit_array) != Ok(bytes)
 }
 
 fn failure(actual: String, description: String) -> MatchResult(a) {

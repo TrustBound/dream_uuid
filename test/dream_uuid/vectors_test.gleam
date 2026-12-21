@@ -5,12 +5,12 @@ import dream_test/matchers.{be_equal, be_ok, be_some, or_fail_with, should}
 import dream_test/suite.{type TestSuite}
 import dream_test/unit.{type UnitNode, describe, group, it}
 import dream_uuid.{
-  Future, Ncs, Rfc, Unknown, V1, V3, V4, V5, V6, V7, V8, clock_sequence,
-  from_bit_array, from_string, max, namespace_dns, nil, node, to_bit_array,
-  to_string, unix_milliseconds, v1_from, v3, v4_from, v5, v6_from, v7_from, v8,
-  variant, version,
+  Future, Ncs, Rfc, Unknown, V1, V3, V4, V5, V6, V7, V8, build_v1, build_v4,
+  build_v6, build_v7, get_clock_sequence, get_unix_milliseconds, max,
+  namespace_dns, nil, node, parse_bytes, parse_string, to_bit_array, to_string,
+  v3, v5, v8, variant, version,
 }
-import gleam/result.{unwrap}
+import fixtures/required_uuid.{require_uuid}
 
 /// The 60-bit timestamp, clock sequence and node of A.1 and A.5.
 const timestamp = <<0x1EC9414:28, 0xC232AB00:32>>
@@ -28,7 +28,7 @@ fn vector_tests() -> List(UnitNode) {
     group("the version 1 example in RFC 9562", [
       it("makes the UUID the standard gives", fn() {
         // Arrange
-        let uuid = unwrap(v1_from(timestamp, a1_clock_sequence, a1_node), nil)
+        let uuid = require_uuid(build_v1(timestamp, a1_clock_sequence, a1_node))
 
         // Act
         let text = to_string(uuid)
@@ -41,10 +41,10 @@ fn vector_tests() -> List(UnitNode) {
       }),
       it("comes back from its text", fn() {
         // Arrange
-        let uuid = unwrap(v1_from(timestamp, a1_clock_sequence, a1_node), nil)
+        let uuid = require_uuid(build_v1(timestamp, a1_clock_sequence, a1_node))
 
         // Act
-        let parsed = from_string("c232ab00-9414-11ec-b3c8-9f6bdeced846")
+        let parsed = parse_string("c232ab00-9414-11ec-b3c8-9f6bdeced846")
 
         // Assert
         parsed
@@ -57,10 +57,10 @@ fn vector_tests() -> List(UnitNode) {
       }),
       it("comes back from its bytes", fn() {
         // Arrange
-        let uuid = unwrap(v1_from(timestamp, a1_clock_sequence, a1_node), nil)
+        let uuid = require_uuid(build_v1(timestamp, a1_clock_sequence, a1_node))
 
         // Act
-        let read = uuid |> to_bit_array |> from_bit_array
+        let read = uuid |> to_bit_array |> parse_bytes
 
         // Assert
         read
@@ -73,7 +73,7 @@ fn vector_tests() -> List(UnitNode) {
       }),
       it("reports version 1", fn() {
         // Arrange
-        let uuid = unwrap(v1_from(timestamp, a1_clock_sequence, a1_node), nil)
+        let uuid = require_uuid(build_v1(timestamp, a1_clock_sequence, a1_node))
 
         // Act
         let found = version(uuid)
@@ -86,7 +86,7 @@ fn vector_tests() -> List(UnitNode) {
       }),
       it("uses the standard layout", fn() {
         // Arrange
-        let uuid = unwrap(v1_from(timestamp, a1_clock_sequence, a1_node), nil)
+        let uuid = require_uuid(build_v1(timestamp, a1_clock_sequence, a1_node))
 
         // Act
         let found = variant(uuid)
@@ -99,10 +99,10 @@ fn vector_tests() -> List(UnitNode) {
       }),
       it("has the time the standard gives", fn() {
         // Arrange
-        let uuid = unwrap(v1_from(timestamp, a1_clock_sequence, a1_node), nil)
+        let uuid = require_uuid(build_v1(timestamp, a1_clock_sequence, a1_node))
 
         // Act
-        let found = unix_milliseconds(uuid)
+        let found = get_unix_milliseconds(uuid)
 
         // Assert
         found
@@ -113,10 +113,10 @@ fn vector_tests() -> List(UnitNode) {
       }),
       it("gives back the clock sequence it was made with", fn() {
         // Arrange
-        let uuid = unwrap(v1_from(timestamp, a1_clock_sequence, a1_node), nil)
+        let uuid = require_uuid(build_v1(timestamp, a1_clock_sequence, a1_node))
 
         // Act
-        let found = clock_sequence(uuid)
+        let found = get_clock_sequence(uuid)
 
         // Assert
         found
@@ -127,7 +127,7 @@ fn vector_tests() -> List(UnitNode) {
       }),
       it("gives back the node it was made with", fn() {
         // Arrange
-        let uuid = unwrap(v1_from(timestamp, a1_clock_sequence, a1_node), nil)
+        let uuid = require_uuid(build_v1(timestamp, a1_clock_sequence, a1_node))
 
         // Act
         let found = node(uuid)
@@ -159,7 +159,7 @@ fn vector_tests() -> List(UnitNode) {
         let uuid = v3(namespace_dns, "www.example.com")
 
         // Act
-        let parsed = from_string("5df41881-3aed-3515-88a7-2f4a814cf09e")
+        let parsed = parse_string("5df41881-3aed-3515-88a7-2f4a814cf09e")
 
         // Assert
         parsed
@@ -175,7 +175,7 @@ fn vector_tests() -> List(UnitNode) {
         let uuid = v3(namespace_dns, "www.example.com")
 
         // Act
-        let read = uuid |> to_bit_array |> from_bit_array
+        let read = uuid |> to_bit_array |> parse_bytes
 
         // Assert
         read
@@ -217,14 +217,13 @@ fn vector_tests() -> List(UnitNode) {
       it("makes the UUID the standard gives", fn() {
         // Arrange
         let uuid =
-          unwrap(
-            v4_from(<<
+          require_uuid(
+            build_v4(<<
               0x919108f7:32,
               0x52d13320:32,
               0x5bacf847:32,
               0xdb4148a8:32,
             >>),
-            nil,
           )
 
         // Act
@@ -239,18 +238,17 @@ fn vector_tests() -> List(UnitNode) {
       it("comes back from its text", fn() {
         // Arrange
         let uuid =
-          unwrap(
-            v4_from(<<
+          require_uuid(
+            build_v4(<<
               0x919108f7:32,
               0x52d13320:32,
               0x5bacf847:32,
               0xdb4148a8:32,
             >>),
-            nil,
           )
 
         // Act
-        let parsed = from_string("919108f7-52d1-4320-9bac-f847db4148a8")
+        let parsed = parse_string("919108f7-52d1-4320-9bac-f847db4148a8")
 
         // Assert
         parsed
@@ -264,18 +262,17 @@ fn vector_tests() -> List(UnitNode) {
       it("comes back from its bytes", fn() {
         // Arrange
         let uuid =
-          unwrap(
-            v4_from(<<
+          require_uuid(
+            build_v4(<<
               0x919108f7:32,
               0x52d13320:32,
               0x5bacf847:32,
               0xdb4148a8:32,
             >>),
-            nil,
           )
 
         // Act
-        let read = uuid |> to_bit_array |> from_bit_array
+        let read = uuid |> to_bit_array |> parse_bytes
 
         // Assert
         read
@@ -289,14 +286,13 @@ fn vector_tests() -> List(UnitNode) {
       it("reports version 4", fn() {
         // Arrange
         let uuid =
-          unwrap(
-            v4_from(<<
+          require_uuid(
+            build_v4(<<
               0x919108f7:32,
               0x52d13320:32,
               0x5bacf847:32,
               0xdb4148a8:32,
             >>),
-            nil,
           )
 
         // Act
@@ -311,14 +307,13 @@ fn vector_tests() -> List(UnitNode) {
       it("uses the standard layout", fn() {
         // Arrange
         let uuid =
-          unwrap(
-            v4_from(<<
+          require_uuid(
+            build_v4(<<
               0x919108f7:32,
               0x52d13320:32,
               0x5bacf847:32,
               0xdb4148a8:32,
             >>),
-            nil,
           )
 
         // Act
@@ -350,7 +345,7 @@ fn vector_tests() -> List(UnitNode) {
         let uuid = v5(namespace_dns, "www.example.com")
 
         // Act
-        let parsed = from_string("2ed6657d-e927-568b-95e1-2665a8aea6a2")
+        let parsed = parse_string("2ed6657d-e927-568b-95e1-2665a8aea6a2")
 
         // Assert
         parsed
@@ -366,7 +361,7 @@ fn vector_tests() -> List(UnitNode) {
         let uuid = v5(namespace_dns, "www.example.com")
 
         // Act
-        let read = uuid |> to_bit_array |> from_bit_array
+        let read = uuid |> to_bit_array |> parse_bytes
 
         // Assert
         read
@@ -407,7 +402,7 @@ fn vector_tests() -> List(UnitNode) {
     group("the version 6 example in RFC 9562", [
       it("makes the UUID the standard gives", fn() {
         // Arrange
-        let uuid = unwrap(v6_from(timestamp, a1_clock_sequence, a1_node), nil)
+        let uuid = require_uuid(build_v6(timestamp, a1_clock_sequence, a1_node))
 
         // Act
         let text = to_string(uuid)
@@ -420,10 +415,10 @@ fn vector_tests() -> List(UnitNode) {
       }),
       it("comes back from its text", fn() {
         // Arrange
-        let uuid = unwrap(v6_from(timestamp, a1_clock_sequence, a1_node), nil)
+        let uuid = require_uuid(build_v6(timestamp, a1_clock_sequence, a1_node))
 
         // Act
-        let parsed = from_string("1ec9414c-232a-6b00-b3c8-9f6bdeced846")
+        let parsed = parse_string("1ec9414c-232a-6b00-b3c8-9f6bdeced846")
 
         // Assert
         parsed
@@ -436,10 +431,10 @@ fn vector_tests() -> List(UnitNode) {
       }),
       it("comes back from its bytes", fn() {
         // Arrange
-        let uuid = unwrap(v6_from(timestamp, a1_clock_sequence, a1_node), nil)
+        let uuid = require_uuid(build_v6(timestamp, a1_clock_sequence, a1_node))
 
         // Act
-        let read = uuid |> to_bit_array |> from_bit_array
+        let read = uuid |> to_bit_array |> parse_bytes
 
         // Assert
         read
@@ -452,7 +447,7 @@ fn vector_tests() -> List(UnitNode) {
       }),
       it("reports version 6", fn() {
         // Arrange
-        let uuid = unwrap(v6_from(timestamp, a1_clock_sequence, a1_node), nil)
+        let uuid = require_uuid(build_v6(timestamp, a1_clock_sequence, a1_node))
 
         // Act
         let found = version(uuid)
@@ -465,7 +460,7 @@ fn vector_tests() -> List(UnitNode) {
       }),
       it("uses the standard layout", fn() {
         // Arrange
-        let uuid = unwrap(v6_from(timestamp, a1_clock_sequence, a1_node), nil)
+        let uuid = require_uuid(build_v6(timestamp, a1_clock_sequence, a1_node))
 
         // Act
         let found = variant(uuid)
@@ -478,10 +473,10 @@ fn vector_tests() -> List(UnitNode) {
       }),
       it("has the time the standard gives", fn() {
         // Arrange
-        let uuid = unwrap(v6_from(timestamp, a1_clock_sequence, a1_node), nil)
+        let uuid = require_uuid(build_v6(timestamp, a1_clock_sequence, a1_node))
 
         // Act
-        let found = unix_milliseconds(uuid)
+        let found = get_unix_milliseconds(uuid)
 
         // Assert
         found
@@ -492,10 +487,10 @@ fn vector_tests() -> List(UnitNode) {
       }),
       it("gives back the clock sequence it was made with", fn() {
         // Arrange
-        let uuid = unwrap(v6_from(timestamp, a1_clock_sequence, a1_node), nil)
+        let uuid = require_uuid(build_v6(timestamp, a1_clock_sequence, a1_node))
 
         // Act
-        let found = clock_sequence(uuid)
+        let found = get_clock_sequence(uuid)
 
         // Assert
         found
@@ -506,7 +501,7 @@ fn vector_tests() -> List(UnitNode) {
       }),
       it("gives back the node it was made with", fn() {
         // Arrange
-        let uuid = unwrap(v6_from(timestamp, a1_clock_sequence, a1_node), nil)
+        let uuid = require_uuid(build_v6(timestamp, a1_clock_sequence, a1_node))
 
         // Act
         let found = node(uuid)
@@ -523,9 +518,8 @@ fn vector_tests() -> List(UnitNode) {
       it("makes the UUID the standard gives", fn() {
         // Arrange
         let uuid =
-          unwrap(
-            v7_from(0x017F22E279B0, 0xCC3, <<0x18C4DC0C:30, 0x0C07398F:32>>),
-            nil,
+          require_uuid(
+            build_v7(0x017F22E279B0, 0xCC3, <<0x18C4DC0C:30, 0x0C07398F:32>>),
           )
 
         // Act
@@ -540,13 +534,12 @@ fn vector_tests() -> List(UnitNode) {
       it("comes back from its text", fn() {
         // Arrange
         let uuid =
-          unwrap(
-            v7_from(0x017F22E279B0, 0xCC3, <<0x18C4DC0C:30, 0x0C07398F:32>>),
-            nil,
+          require_uuid(
+            build_v7(0x017F22E279B0, 0xCC3, <<0x18C4DC0C:30, 0x0C07398F:32>>),
           )
 
         // Act
-        let parsed = from_string("017f22e2-79b0-7cc3-98c4-dc0c0c07398f")
+        let parsed = parse_string("017f22e2-79b0-7cc3-98c4-dc0c0c07398f")
 
         // Assert
         parsed
@@ -560,13 +553,12 @@ fn vector_tests() -> List(UnitNode) {
       it("comes back from its bytes", fn() {
         // Arrange
         let uuid =
-          unwrap(
-            v7_from(0x017F22E279B0, 0xCC3, <<0x18C4DC0C:30, 0x0C07398F:32>>),
-            nil,
+          require_uuid(
+            build_v7(0x017F22E279B0, 0xCC3, <<0x18C4DC0C:30, 0x0C07398F:32>>),
           )
 
         // Act
-        let read = uuid |> to_bit_array |> from_bit_array
+        let read = uuid |> to_bit_array |> parse_bytes
 
         // Assert
         read
@@ -580,9 +572,8 @@ fn vector_tests() -> List(UnitNode) {
       it("reports version 7", fn() {
         // Arrange
         let uuid =
-          unwrap(
-            v7_from(0x017F22E279B0, 0xCC3, <<0x18C4DC0C:30, 0x0C07398F:32>>),
-            nil,
+          require_uuid(
+            build_v7(0x017F22E279B0, 0xCC3, <<0x18C4DC0C:30, 0x0C07398F:32>>),
           )
 
         // Act
@@ -597,9 +588,8 @@ fn vector_tests() -> List(UnitNode) {
       it("uses the standard layout", fn() {
         // Arrange
         let uuid =
-          unwrap(
-            v7_from(0x017F22E279B0, 0xCC3, <<0x18C4DC0C:30, 0x0C07398F:32>>),
-            nil,
+          require_uuid(
+            build_v7(0x017F22E279B0, 0xCC3, <<0x18C4DC0C:30, 0x0C07398F:32>>),
           )
 
         // Act
@@ -614,13 +604,12 @@ fn vector_tests() -> List(UnitNode) {
       it("has the time the standard gives", fn() {
         // Arrange
         let uuid =
-          unwrap(
-            v7_from(0x017F22E279B0, 0xCC3, <<0x18C4DC0C:30, 0x0C07398F:32>>),
-            nil,
+          require_uuid(
+            build_v7(0x017F22E279B0, 0xCC3, <<0x18C4DC0C:30, 0x0C07398F:32>>),
           )
 
         // Act
-        let found = unix_milliseconds(uuid)
+        let found = get_unix_milliseconds(uuid)
 
         // Assert
         found
@@ -634,9 +623,8 @@ fn vector_tests() -> List(UnitNode) {
       it("makes the UUID the standard gives", fn() {
         // Arrange
         let uuid =
-          unwrap(
+          require_uuid(
             v8(<<0x2489E9AD:32, 0x2EE20E00:32, 0x0EC932D5:32, 0xF69181C0:32>>),
-            nil,
           )
 
         // Act
@@ -651,13 +639,12 @@ fn vector_tests() -> List(UnitNode) {
       it("comes back from its text", fn() {
         // Arrange
         let uuid =
-          unwrap(
+          require_uuid(
             v8(<<0x2489E9AD:32, 0x2EE20E00:32, 0x0EC932D5:32, 0xF69181C0:32>>),
-            nil,
           )
 
         // Act
-        let parsed = from_string("2489e9ad-2ee2-8e00-8ec9-32d5f69181c0")
+        let parsed = parse_string("2489e9ad-2ee2-8e00-8ec9-32d5f69181c0")
 
         // Assert
         parsed
@@ -671,13 +658,12 @@ fn vector_tests() -> List(UnitNode) {
       it("comes back from its bytes", fn() {
         // Arrange
         let uuid =
-          unwrap(
+          require_uuid(
             v8(<<0x2489E9AD:32, 0x2EE20E00:32, 0x0EC932D5:32, 0xF69181C0:32>>),
-            nil,
           )
 
         // Act
-        let read = uuid |> to_bit_array |> from_bit_array
+        let read = uuid |> to_bit_array |> parse_bytes
 
         // Assert
         read
@@ -691,9 +677,8 @@ fn vector_tests() -> List(UnitNode) {
       it("reports version 8", fn() {
         // Arrange
         let uuid =
-          unwrap(
+          require_uuid(
             v8(<<0x2489E9AD:32, 0x2EE20E00:32, 0x0EC932D5:32, 0xF69181C0:32>>),
-            nil,
           )
 
         // Act
@@ -708,9 +693,8 @@ fn vector_tests() -> List(UnitNode) {
       it("uses the standard layout", fn() {
         // Arrange
         let uuid =
-          unwrap(
+          require_uuid(
             v8(<<0x2489E9AD:32, 0x2EE20E00:32, 0x0EC932D5:32, 0xF69181C0:32>>),
-            nil,
           )
 
         // Act
@@ -727,9 +711,8 @@ fn vector_tests() -> List(UnitNode) {
       it("makes the UUID the standard gives", fn() {
         // Arrange
         let uuid =
-          unwrap(
+          require_uuid(
             v8(<<0x5c146b14:32, 0x3c524afd:32, 0x938a375d:32, 0x0df1fbf6:32>>),
-            nil,
           )
 
         // Act
@@ -744,13 +727,12 @@ fn vector_tests() -> List(UnitNode) {
       it("comes back from its text", fn() {
         // Arrange
         let uuid =
-          unwrap(
+          require_uuid(
             v8(<<0x5c146b14:32, 0x3c524afd:32, 0x938a375d:32, 0x0df1fbf6:32>>),
-            nil,
           )
 
         // Act
-        let parsed = from_string("5c146b14-3c52-8afd-938a-375d0df1fbf6")
+        let parsed = parse_string("5c146b14-3c52-8afd-938a-375d0df1fbf6")
 
         // Assert
         parsed
@@ -764,13 +746,12 @@ fn vector_tests() -> List(UnitNode) {
       it("comes back from its bytes", fn() {
         // Arrange
         let uuid =
-          unwrap(
+          require_uuid(
             v8(<<0x5c146b14:32, 0x3c524afd:32, 0x938a375d:32, 0x0df1fbf6:32>>),
-            nil,
           )
 
         // Act
-        let read = uuid |> to_bit_array |> from_bit_array
+        let read = uuid |> to_bit_array |> parse_bytes
 
         // Assert
         read
@@ -784,9 +765,8 @@ fn vector_tests() -> List(UnitNode) {
       it("reports version 8", fn() {
         // Arrange
         let uuid =
-          unwrap(
+          require_uuid(
             v8(<<0x5c146b14:32, 0x3c524afd:32, 0x938a375d:32, 0x0df1fbf6:32>>),
-            nil,
           )
 
         // Act
@@ -801,9 +781,8 @@ fn vector_tests() -> List(UnitNode) {
       it("uses the standard layout", fn() {
         // Arrange
         let uuid =
-          unwrap(
+          require_uuid(
             v8(<<0x5c146b14:32, 0x3c524afd:32, 0x938a375d:32, 0x0df1fbf6:32>>),
-            nil,
           )
 
         // Act
@@ -835,7 +814,7 @@ fn vector_tests() -> List(UnitNode) {
         let uuid = nil
 
         // Act
-        let parsed = from_string("00000000-0000-0000-0000-000000000000")
+        let parsed = parse_string("00000000-0000-0000-0000-000000000000")
 
         // Assert
         parsed
@@ -851,7 +830,7 @@ fn vector_tests() -> List(UnitNode) {
         let uuid = nil
 
         // Act
-        let read = uuid |> to_bit_array |> from_bit_array
+        let read = uuid |> to_bit_array |> parse_bytes
 
         // Assert
         read
@@ -908,7 +887,7 @@ fn vector_tests() -> List(UnitNode) {
         let uuid = max
 
         // Act
-        let parsed = from_string("ffffffff-ffff-ffff-ffff-ffffffffffff")
+        let parsed = parse_string("ffffffff-ffff-ffff-ffff-ffffffffffff")
 
         // Assert
         parsed
@@ -924,7 +903,7 @@ fn vector_tests() -> List(UnitNode) {
         let uuid = max
 
         // Act
-        let read = uuid |> to_bit_array |> from_bit_array
+        let read = uuid |> to_bit_array |> parse_bytes
 
         // Assert
         read

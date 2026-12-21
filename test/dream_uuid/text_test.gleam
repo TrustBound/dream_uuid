@@ -5,14 +5,14 @@ import dream_test/matchers.{be_equal, be_error, be_ok, or_fail_with, should}
 import dream_test/suite.{type TestSuite}
 import dream_test/unit.{type UnitNode, describe, group, it}
 import dream_uuid.{
-  InvalidCharacter, MissingUrnPrefix, WrongLength, from_bit_array, from_string,
-  from_urn, namespace_dns, nil, to_urn,
+  InvalidCharacter, MissingUrnPrefix, WrongLength, namespace_dns, parse_bytes,
+  parse_string, parse_urn, to_urn_string,
 }
 import fixtures/new_seed.{new_seed}
 import fixtures/random_uuids.{random_uuids}
+import fixtures/required_uuid.{require_uuid}
 import gleam/int
 import gleam/io.{println}
-import gleam/result.{unwrap}
 import gleam/string.{uppercase}
 import matchers/survive_text_round_trip.{survive_text_round_trip}
 import matchers/survive_uppercase_text_round_trip.{
@@ -43,40 +43,40 @@ fn from_string_tests() -> List(UnitNode) {
   [
     it("reads a UUID written in lowercase", fn() {
       // Act
-      let result = from_string(canonical)
+      let result = parse_string(canonical)
 
       // Assert
       result
       |> should
       |> be_ok()
-      |> be_equal(unwrap(from_bit_array(canonical_bytes), nil))
+      |> be_equal(require_uuid(parse_bytes(canonical_bytes)))
       |> or_fail_with("Expected Ok(the UUID)")
     }),
     it("reads a UUID written in capitals", fn() {
       // Act
-      let result = from_string(uppercase(canonical))
+      let result = parse_string(uppercase(canonical))
 
       // Assert
       result
       |> should
       |> be_ok()
-      |> be_equal(unwrap(from_bit_array(canonical_bytes), nil))
+      |> be_equal(require_uuid(parse_bytes(canonical_bytes)))
       |> or_fail_with("Expected Ok(the UUID)")
     }),
     it("reads a UUID written in mixed case", fn() {
       // Act
-      let result = from_string("F81d4FaE-7DeC-11d0-A765-00a0C91e6Bf6")
+      let result = parse_string("F81d4FaE-7DeC-11d0-A765-00a0C91e6Bf6")
 
       // Assert
       result
       |> should
       |> be_ok()
-      |> be_equal(unwrap(from_bit_array(canonical_bytes), nil))
+      |> be_equal(require_uuid(parse_bytes(canonical_bytes)))
       |> or_fail_with("Expected Ok(the UUID)")
     }),
     it("refuses a URN and says the text is too long", fn() {
       // Act
-      let result = from_string("urn:uuid:" <> canonical)
+      let result = parse_string("urn:uuid:" <> canonical)
 
       // Assert
       result
@@ -87,7 +87,7 @@ fn from_string_tests() -> List(UnitNode) {
     }),
     it("refuses a UUID in braces and says the text is too long", fn() {
       // Act
-      let result = from_string("{" <> canonical <> "}")
+      let result = parse_string("{" <> canonical <> "}")
 
       // Assert
       result
@@ -98,7 +98,7 @@ fn from_string_tests() -> List(UnitNode) {
     }),
     it("refuses 32 digits without hyphens and says the text is too short", fn() {
       // Act
-      let result = from_string("f81d4fae7dec11d0a76500a0c91e6bf6")
+      let result = parse_string("f81d4fae7dec11d0a76500a0c91e6bf6")
 
       // Assert
       result
@@ -109,7 +109,7 @@ fn from_string_tests() -> List(UnitNode) {
     }),
     it("refuses a hyphen in the wrong place and says where it is", fn() {
       // Act
-      let result = from_string("f81d-4fae7dec-11d0-a765-00a0c91e6bf6")
+      let result = parse_string("f81d-4fae7dec-11d0-a765-00a0c91e6bf6")
 
       // Assert
       result
@@ -120,7 +120,7 @@ fn from_string_tests() -> List(UnitNode) {
     }),
     it("refuses a space at the start and says the text is too long", fn() {
       // Act
-      let result = from_string(" " <> canonical)
+      let result = parse_string(" " <> canonical)
 
       // Assert
       result
@@ -131,7 +131,7 @@ fn from_string_tests() -> List(UnitNode) {
     }),
     it("refuses a space at the end and says the text is too long", fn() {
       // Act
-      let result = from_string(canonical <> " ")
+      let result = parse_string(canonical <> " ")
 
       // Assert
       result
@@ -142,7 +142,7 @@ fn from_string_tests() -> List(UnitNode) {
     }),
     it("refuses empty text and says the text is too short", fn() {
       // Act
-      let result = from_string("")
+      let result = parse_string("")
 
       // Assert
       result
@@ -153,7 +153,7 @@ fn from_string_tests() -> List(UnitNode) {
     }),
     it("refuses a digit where a hyphen belongs and says where it is", fn() {
       // Act
-      let result = from_string("f81d4fae07dec-11d0-a765-00a0c91e6bf6")
+      let result = parse_string("f81d4fae07dec-11d0-a765-00a0c91e6bf6")
 
       // Assert
       result
@@ -164,7 +164,7 @@ fn from_string_tests() -> List(UnitNode) {
     }),
     it("refuses a letter that is not a hex digit and says where it is", fn() {
       // Act
-      let result = from_string("6ba7b810-9dad-11d1-80b4-00c04fd430cZ")
+      let result = parse_string("6ba7b810-9dad-11d1-80b4-00c04fd430cZ")
 
       // Assert
       result
@@ -175,7 +175,7 @@ fn from_string_tests() -> List(UnitNode) {
     }),
     it("refuses a character that is not ASCII and says where it is", fn() {
       // Act
-      let result = from_string("é81d4fae-7dec-11d0-a765-00a0c91e6bf6")
+      let result = parse_string("é81d4fae-7dec-11d0-a765-00a0c91e6bf6")
 
       // Assert
       result
@@ -188,7 +188,7 @@ fn from_string_tests() -> List(UnitNode) {
       "refuses a missing hyphen before the last group and says where it is",
       fn() {
         // Act
-        let result = from_string("f81d4fae-7dec-11d0-a765000a0c91e6bf6")
+        let result = parse_string("f81d4fae-7dec-11d0-a765000a0c91e6bf6")
 
         // Assert
         result
@@ -205,40 +205,40 @@ fn from_urn_tests() -> List(UnitNode) {
   [
     it("reads a URN written in lowercase", fn() {
       // Act
-      let result = from_urn("urn:uuid:" <> canonical)
+      let result = parse_urn("urn:uuid:" <> canonical)
 
       // Assert
       result
       |> should
       |> be_ok()
-      |> be_equal(unwrap(from_bit_array(canonical_bytes), nil))
+      |> be_equal(require_uuid(parse_bytes(canonical_bytes)))
       |> or_fail_with("Expected Ok(the UUID)")
     }),
     it("reads a URN whose prefix is in capitals", fn() {
       // Act
-      let result = from_urn("URN:UUID:" <> canonical)
+      let result = parse_urn("URN:UUID:" <> canonical)
 
       // Assert
       result
       |> should
       |> be_ok()
-      |> be_equal(unwrap(from_bit_array(canonical_bytes), nil))
+      |> be_equal(require_uuid(parse_bytes(canonical_bytes)))
       |> or_fail_with("Expected Ok(the UUID)")
     }),
     it("reads a URN written in capitals", fn() {
       // Act
-      let result = from_urn(uppercase("urn:uuid:" <> canonical))
+      let result = parse_urn(uppercase("urn:uuid:" <> canonical))
 
       // Assert
       result
       |> should
       |> be_ok()
-      |> be_equal(unwrap(from_bit_array(canonical_bytes), nil))
+      |> be_equal(require_uuid(parse_bytes(canonical_bytes)))
       |> or_fail_with("Expected Ok(the UUID)")
     }),
     it("refuses a plain UUID with no URN prefix", fn() {
       // Act
-      let result = from_urn(canonical)
+      let result = parse_urn(canonical)
 
       // Assert
       result
@@ -249,7 +249,7 @@ fn from_urn_tests() -> List(UnitNode) {
     }),
     it("refuses empty text because it has no URN prefix", fn() {
       // Act
-      let result = from_urn("")
+      let result = parse_urn("")
 
       // Assert
       result
@@ -260,7 +260,7 @@ fn from_urn_tests() -> List(UnitNode) {
     }),
     it("refuses text that starts with another prefix", fn() {
       // Act
-      let result = from_urn("urn:oid:1.3.6.1")
+      let result = parse_urn("urn:oid:1.3.6.1")
 
       // Assert
       result
@@ -271,7 +271,7 @@ fn from_urn_tests() -> List(UnitNode) {
     }),
     it("refuses a URN with a short UUID and says the text is too short", fn() {
       // Act
-      let result = from_urn("urn:uuid:f81d4fae")
+      let result = parse_urn("urn:uuid:f81d4fae")
 
       // Assert
       result
@@ -282,7 +282,7 @@ fn from_urn_tests() -> List(UnitNode) {
     }),
     it("refuses braces after the prefix and says the text is too long", fn() {
       // Act
-      let result = from_urn("urn:uuid:{" <> canonical <> "}")
+      let result = parse_urn("urn:uuid:{" <> canonical <> "}")
 
       // Assert
       result
@@ -293,7 +293,7 @@ fn from_urn_tests() -> List(UnitNode) {
     }),
     it("refuses a letter that is not a hex digit and says where it is", fn() {
       // Act
-      let result = from_urn("urn:uuid:f81d4fae-7dec-11d0-a765-00a0c91e6bfg")
+      let result = parse_urn("urn:uuid:f81d4fae-7dec-11d0-a765-00a0c91e6bfg")
 
       // Assert
       result
@@ -304,7 +304,7 @@ fn from_urn_tests() -> List(UnitNode) {
     }),
     it("refuses a hyphen in the wrong place and says where it is", fn() {
       // Act
-      let result = from_urn("urn:uuid:f81d-4fae7dec-11d0-a765-00a0c91e6bf6")
+      let result = parse_urn("urn:uuid:f81d-4fae7dec-11d0-a765-00a0c91e6bf6")
 
       // Assert
       result
@@ -320,7 +320,7 @@ fn print_tests() -> List(UnitNode) {
   [
     it("writes a UUID in lowercase", fn() {
       // Arrange
-      let uuid = unwrap(from_string(uppercase(canonical)), nil)
+      let uuid = require_uuid(parse_string(uppercase(canonical)))
 
       // Act
       let text = dream_uuid.to_string(uuid)
@@ -333,7 +333,7 @@ fn print_tests() -> List(UnitNode) {
     }),
     it("writes a UUID as a lowercase URN", fn() {
       // Act
-      let text = to_urn(namespace_dns)
+      let text = to_urn_string(namespace_dns)
 
       // Assert
       text
@@ -350,6 +350,8 @@ fn round_trip_tests() -> List(UnitNode) {
       // Arrange
       let seed = new_seed()
       println("seed for lowercase text: " <> int.to_string(seed))
+
+      // Act
       let uuids = random_uuids(seed, 10_000)
 
       // Assert
@@ -362,6 +364,8 @@ fn round_trip_tests() -> List(UnitNode) {
       // Arrange
       let seed = new_seed()
       println("seed for uppercase text: " <> int.to_string(seed))
+
+      // Act
       let uuids = random_uuids(seed, 10_000)
 
       // Assert
@@ -374,6 +378,8 @@ fn round_trip_tests() -> List(UnitNode) {
       // Arrange
       let seed = new_seed()
       println("seed for the URN form: " <> int.to_string(seed))
+
+      // Act
       let uuids = random_uuids(seed, 10_000)
 
       // Assert
@@ -386,6 +392,8 @@ fn round_trip_tests() -> List(UnitNode) {
       // Arrange
       let seed = new_seed()
       println("seed for the uppercase URN form: " <> int.to_string(seed))
+
+      // Act
       let uuids = random_uuids(seed, 10_000)
 
       // Assert

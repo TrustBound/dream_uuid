@@ -3,9 +3,9 @@
 import dream_test/types.{
   type MatchResult, AssertionFailure, CustomMatcherFailure, MatchFailed, MatchOk,
 }
-import dream_uuid/internal/md5.{md5}
+import dream_uuid/name/md5.{md5}
 import gleam/bit_array.{byte_size}
-import gleam/int
+import gleam/int.{to_string}
 import gleam/list.{filter, length, map, take}
 import gleam/option.{Some}
 import gleam/string.{inspect}
@@ -32,7 +32,7 @@ fn check(values: List(BitArray)) -> MatchResult(List(BitArray)) {
     [] -> MatchOk(values)
     wrong ->
       failure(
-        int.to_string(length(wrong))
+        to_string(length(wrong))
           <> " inputs, of the lengths "
           <> inspect(map(take(wrong, 5), byte_size)),
         "Expected the MD5 digest of Erlang for each input",

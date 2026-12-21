@@ -7,14 +7,15 @@ import dream_test/matchers.{
 import dream_test/suite.{type TestSuite}
 import dream_test/unit.{type UnitNode, describe, group, it}
 import dream_uuid.{
-  InvalidCharacter, MissingUrnPrefix, V7, WrongLength, from_string, max, nil,
-  v1_from, v6_from, v8, version,
+  InvalidCharacter, MissingUrnPrefix, V7, WrongLength, build_v1, build_v6, max,
+  nil, parse_string, v8, version,
 }
 import fixtures/new_seed.{new_seed}
 import fixtures/random_uuids.{random_uuids}
+import fixtures/required_uuid.{require_uuid}
 import gleam/int
 import gleam/io.{println}
-import gleam/result.{unwrap}
+import gleam/result.{map}
 import gleam/time/timestamp.{from_unix_seconds}
 import matchers/keep_youid_text.{keep_youid_text}
 import matchers/survive_youid_round_trip.{survive_youid_round_trip}
@@ -23,7 +24,7 @@ import snippets/from_fields.{rfc_v7}
 import snippets/name_based.{id_of_url}
 import snippets/parse_error.{explain}
 import snippets/quick_start.{new_id, read_id}
-import youid/uuid as youid
+import youid/uuid.{v1, v4, v7}
 
 pub fn tests() -> TestSuite {
   describe("the examples in the guide", [
@@ -44,7 +45,7 @@ pub fn tests() -> TestSuite {
     group("the building from fields example in the guide", [
       it("builds the time-ordered UUID of RFC 9562", fn() {
         // Act
-        let text = rfc_v7() |> result.map(dream_uuid.to_string)
+        let text = rfc_v7() |> map(dream_uuid.to_string)
 
         // Assert
         text
@@ -63,7 +64,7 @@ fn quick_start_tests() -> List(UnitNode) {
   [
     it("the youid guide makes a new ID as a time-ordered UUID", fn() {
       // Act
-      let found = new_id() |> from_string |> result.map(version)
+      let found = new_id() |> parse_string |> map(version)
 
       // Assert
       found
@@ -76,7 +77,7 @@ fn quick_start_tests() -> List(UnitNode) {
       // Act
       let found =
         read_id("6BA7B810-9DAD-11D1-80B4-00C04FD430C8")
-        |> result.map(dream_uuid.to_string)
+        |> map(dream_uuid.to_string)
 
       // Assert
       found
@@ -140,7 +141,7 @@ fn created_at_tests() -> List(UnitNode) {
   [
     it("gives the creation time of the time-ordered UUID of RFC 9562", fn() {
       // Arrange
-      let uuid = unwrap(rfc_v7(), nil)
+      let uuid = require_uuid(rfc_v7())
 
       // Act
       let found = created_at(uuid)
@@ -170,15 +171,16 @@ fn youid_tests() -> List(UnitNode) {
       let seed = new_seed()
       println("seed for youid: " <> int.to_string(seed))
       let random_uuids = random_uuids(seed, 1000)
+
+      // Act
       let uuids = [
         nil,
         max,
-        unwrap(v6_from(timestamp, 0x33C8, 0x9F6BDECED846), nil),
-        unwrap(
+        require_uuid(build_v6(timestamp, 0x33C8, 0x9F6BDECED846)),
+        require_uuid(
           v8(<<0x2489E9AD:32, 0x2EE20E00:32, 0x0EC932D5:32, 0xF69181C0:32>>),
-          nil,
         ),
-        unwrap(v1_from(timestamp, 0x33C8, 0x9F6BDECED846), nil),
+        require_uuid(build_v1(timestamp, 0x33C8, 0x9F6BDECED846)),
         ..random_uuids
       ]
 
@@ -191,8 +193,8 @@ fn youid_tests() -> List(UnitNode) {
     it(
       "keeps the text of version 1, random and time-ordered UUIDs made by youid",
       fn() {
-        // Arrange
-        let uuids = [youid.v1(), youid.v4(), youid.v7()]
+        // Act
+        let uuids = [v1(), v4(), v7()]
 
         // Assert
         uuids

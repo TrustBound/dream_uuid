@@ -3,12 +3,12 @@
 import dream_test/types.{
   type MatchResult, AssertionFailure, CustomMatcherFailure, MatchFailed, MatchOk,
 }
-import dream_uuid.{type Uuid, compare, from_bit_array, nil}
+import dream_uuid.{type Uuid, compare, parse_bytes}
+import fixtures/required_uuid.{require_uuid}
 import gleam/bit_array
-import gleam/int
+import gleam/int.{to_string}
 import gleam/list.{filter, length, take}
 import gleam/option.{Some}
-import gleam/result.{unwrap}
 import gleam/string.{inspect}
 
 /// Checks that the UUIDs of each pair of 16-byte values sort as the bytes do.
@@ -35,7 +35,7 @@ fn check(
     [] -> MatchOk(values)
     wrong ->
       failure(
-        int.to_string(length(wrong))
+        to_string(length(wrong))
           <> " pairs, for example "
           <> inspect(take(wrong, 3)),
         "Expected each pair of UUIDs to sort as its bytes do",
@@ -48,7 +48,7 @@ fn sorts_otherwise(pair: #(BitArray, BitArray)) -> Bool {
 }
 
 fn uuid(bytes: BitArray) -> Uuid {
-  unwrap(from_bit_array(bytes), nil)
+  require_uuid(parse_bytes(bytes))
 }
 
 fn failure(actual: String, description: String) -> MatchResult(a) {

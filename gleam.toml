@@ -1,5 +1,5 @@
 name = "dream_uuid"
-version = "1.0.0"
+version = "2.0.0"
 description = "Comprehensive UUID library for Gleam"
 licences = ["MIT"]
 gleam = ">= 1.19.2"
@@ -15,6 +15,7 @@ pages = [
 ]
 
 [dependencies]
+dream_errors = ">= 2.0.0 and < 3.0.0"
 gleam_stdlib = ">= 1.0.0 and < 2.0.0"
 
 [dev-dependencies]
@@ -23,6 +24,8 @@ dream_snippets = ">= 1.0.0 and < 2.0.0"
 gleam_erlang = ">= 1.0.0 and < 2.0.0"
 gleam_time = ">= 1.0.0 and < 2.0.0"
 youid = ">= 1.6.0 and < 2.0.0"
+dream_quality = "1.0.0"
+dream_standards = "1.0.0"
 
 [erlang]
 extra_applications = ["crypto"]
