@@ -18,6 +18,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Use an application clock for time-based UUIDs and inspect the portable name digests when checking legacy IDs.
 - Run the full Dream Standards checks and execute all reference examples with the existing UUID test suite.
 
+### Fixed
+
+- Show runtime and development dependencies in separate sections in the [Rangefinder example](COMPATIBILITY_REPORT.md#recommended-gleamtoml).
+
 ## [1.0.0] - 2026-11-28
 
 ### Added

@@ -53,19 +53,27 @@ These packages can have their minimum version lowered based on testing:
 
 ## Recommended gleam.toml
 
-Copy-paste these updated constraints:
+Keep the runtime and development requirements in their respective sections of `gleam.toml`.
+
+### Runtime dependencies <a href="https://github.com/TrustBound/dream_uuid/blob/2.0.0/gleam.toml#L17-L19"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
 
 ```toml
 [dependencies]
 dream_errors = ">= 2.0.0 and < 3.0.0"
 gleam_stdlib = ">= 1.0.0 and < 2.0.0"
-dream_quality = ">= 1.0.0 and < 2.0.0"
-dream_snippets = ">= 1.0.0 and < 2.0.0"
-dream_standards = ">= 1.0.0 and < 2.0.0"
+```
+
+### Development dependencies <a href="https://github.com/TrustBound/dream_uuid/blob/2.0.0/gleam.toml#L21-L28"><img align="right" alt="Tested snippet" src="https://img.shields.io/badge/%F0%9F%A7%AA_tested-snippet-lightgreen.svg?style=flat-square"></a>
+
+```toml
+[dev-dependencies]
 dream_test = ">= 3.0.0 and < 4.0.0"
+dream_snippets = ">= 1.0.0 and < 2.0.0"
 gleam_erlang = ">= 1.1.0 and < 2.0.0"
 gleam_time = ">= 1.6.0 and < 2.0.0"
 youid = ">= 1.5.0 and < 2.0.0"
+dream_quality = ">= 1.0.0 and < 2.0.0"
+dream_standards = ">= 1.0.0 and < 2.0.0"
 ```
 
 ## Bottleneck Analysis
