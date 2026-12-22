@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Align development requirements with the [Rangefinder results](COMPATIBILITY.md). Runtime dependencies are unchanged.
 - Convert parsing, size and field failures to Dream Errors 2 with their original causes.
 - Use an application clock for time-based UUIDs and inspect the portable name digests when checking legacy IDs.
 - Run the full Dream Standards checks and execute all reference examples with the existing UUID test suite.
