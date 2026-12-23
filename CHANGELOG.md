@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [2.0.0] - Unreleased
 
+### Changed
+
+- Run the release checks on main in a separate verification job. The publishing job checks the tag and commit again and records the checksum returned by Hex.
+
 ### Breaking
 
 - Rename 14 parsers, builders and field readers. Follow the [migration table](releases/release-2.0.0.md#migration-guide). Stored UUIDs and argument labels are unchanged.
