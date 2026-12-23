@@ -18,7 +18,7 @@ The old names in the migration table have been removed.
 
 ## Testing
 
-The BEAM suite runs 321 tests and covers all 326 executable source lines, including the Erlang bindings. It checks the RFC vectors, clock rollback, malformed fields, each typed cause and each reference example. The JavaScript documentation build checks the second compilation target.
+On a Mac13,1, the BEAM suite passed 321 tests and covered all 326 executable source lines, including the Erlang bindings. It checks the RFC vectors, clock rollback, malformed fields, each typed cause and each reference example. The JavaScript documentation build checks the second compilation target.
 
 ## Upgrading
 
